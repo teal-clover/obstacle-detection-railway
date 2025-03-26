@@ -3,27 +3,32 @@ import matplotlib.pyplot as plt
 import numpy as np
 import cv2
 
+from datetime import datetime
 from ultralytics import YOLO
 
+now = datetime.now()
+now_text = f"{now.date()}-{now.hour}-{now.minute}-{now.second}"
 
-MODEL_PATH = "./models/best.pt"
+MODEL_PATH = "../models/best.pt"
 trained_model = YOLO(MODEL_PATH)
+
 IMAGES = [
-    "./images/railway0.jpg",
-    "./images/railway1.jpg",
-    "./images/railway2.jpeg",
-    "./images/railway3.webp",
-    "./images/railway4.jpeg",
-    "./images/railway5.jpg",
-    "./images/railway6.jpg",
-    "./images/railway6-cropped.jpg",
-    "./images/cows-railway.webp",
+    "../images/railway0.jpg",
+    "../images/railway1.jpg",
+    "../images/railway2.jpeg",
+    "../images/railway3.webp",
+    "../images/railway4.jpeg",
+    "../images/railway5.jpg",
+    "../images/railway6.jpg",
+    "../images/railway6-cropped.jpg",
+    "../images/cows-railway.webp",
 ]
 
 image = IMAGES[3]
 
 results = trained_model(image)  # predict on an image
 plt.imshow(results[0].plot())
+plt.savefig(f"./results/{now_text}-prediction")
 
 # %%
 mask = results[0].masks
@@ -61,6 +66,7 @@ ctr = np.array(contour).reshape((-1,1,2)).astype(np.int32)
 # cv2.drawContours(img, [ctr], 0, (0, 255, 0), 3)
 cv2.fillPoly(b_mask, [ctr], (255, 255, 255))
 plt.imshow(b_mask)
+plt.savefig(f"./results/{now_text}-contour")
 np.shape(contour)
 # plt.imshow(im)
 # plt.plot(results[0].masks.cpu().numpy())
@@ -90,6 +96,7 @@ ctr = np.array(simplified_contour).reshape((-1,1,2)).astype(np.int32)
 # cv2.drawContours(img, [ctr], 0, (0, 255, 0), 3)
 cv2.fillPoly(b_mask, [ctr], (255, 255, 255))
 plt.imshow(b_mask)
+plt.savefig(f"./results/{now_text}-contour-simplified")
 
 print(contour.shape)
 print(simplified_contour.shape)
