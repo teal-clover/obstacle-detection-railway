@@ -10,23 +10,10 @@ import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 import shapely as sh
-from datetime import datetime
+
+from commons import create_results_folder
 from ultralytics import YOLO
 from typing import List, Tuple
-
-
-def get_current_timestamp() -> str:
-    now = datetime.now()
-    return f"{now.date()}-{now.hour}-{now.minute}-{now.second}"
-
-
-def create_results_folder(timestamp: str) -> str:
-    results_base_dir = "./results"
-    if not os.path.exists(results_base_dir):
-        os.makedirs(results_base_dir)
-    results_dir = os.path.join(results_base_dir, timestamp)
-    os.makedirs(results_dir)
-    return results_dir
 
 
 def load_model(model_path: str) -> YOLO:
@@ -118,8 +105,7 @@ def check_intersection(
 
 
 def main() -> None:
-    timestamp = get_current_timestamp()
-    results_dir = create_results_folder(timestamp)
+    results_dir = create_results_folder()
     model = load_model("./models/best.pt")
     images = load_images()
     image_path = images[3]

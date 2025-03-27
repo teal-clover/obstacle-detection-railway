@@ -1,3 +1,6 @@
 images/
 models/
 results/
+yolo*.pt*
+__pycache__/
+assets/
