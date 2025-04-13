@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
-
-from ultralytics import YOLO
 from commons import create_results_folder
+from ultralytics import YOLO
 
 # Configuration Section
 ASSETS_PATH = "/home/user/detection/railway-detection/assets"

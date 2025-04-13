@@ -1,4 +1,4 @@
-from gi.repository import GLib, Gst  # type: ignore
+from gi.repository import Gst  # type: ignore
 
 
 def main() -> None:

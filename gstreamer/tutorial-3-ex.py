@@ -1,12 +1,15 @@
-'''
+"""
 Note: contains nvvideoconvert. Default decoder doesn't work on jetson.
-'''
-import gi
+"""
+
 from typing import Optional
 
-gi.require_version("Gst", "1.0")
-from gi.repository import Gst  # type: ignore
+import gi
 from dataclasses import dataclass, field
+
+gi.require_version("Gst", "1.0")
+
+from gi.repository import Gst  # type: ignore # noqa
 
 
 @dataclass

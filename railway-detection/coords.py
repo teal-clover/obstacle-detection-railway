@@ -8,15 +8,13 @@
 # Initialization
 # %%
 import os
+from typing import List, Tuple
+
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 import shapely as sh
-
-from commons import create_results_folder, get_current_timestamp
 from ultralytics import YOLO
-from typing import List, Tuple
-
 
 ASSETS_PATH = "./assets"
 MODELS_PATH = "./assets/models"
