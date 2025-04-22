@@ -5,3 +5,7 @@ yolo*.pt*
 __pycache__/
 assets/
 .venv/
+rawped_dataset/
+.ruff_cache/
+.vscode/
+.env

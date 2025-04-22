@@ -2,10 +2,10 @@
 Note: contains nvvideoconvert. Default decoder doesn't work on jetson.
 """
 
+from dataclasses import dataclass, field
 from typing import Optional
 
 import gi
-from dataclasses import dataclass, field
 
 gi.require_version("Gst", "1.0")
 
