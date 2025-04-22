@@ -1,7 +1,18 @@
 version: 3
 
+
 tasks:
+  convert-yolo:
+    dir: './object_detection'
+    cmds:
+     - python3 rawped_to_yolo.py
   format:
     cmds:
+      - ruff check --select I --fix
       - ruff format . --exclude *.ipynb
       - ruff check . --exclude *.ipynb
+  train-od:
+    dotenv: ['../.env']
+    dir: './object_detection'
+    cmds:
+      - python3 train.py
