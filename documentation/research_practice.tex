@@ -1,0 +1,206 @@
+\documentclass[11pt]{article}
+
+% Packages
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Styles
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+}
+\lstset{style=mystyle}
+
+% Margins
+\topmargin=-0.45in
+\evensidemargin=0in
+\oddsidemargin=0in
+\textwidth=6.5in
+\textheight=9.0in
+\headsep=0.25in
+
+\setitemize{noitemsep,topsep=0pt,parsep=0pt,partopsep=0pt}
+
+
+
+\begin{document}
+\begin{titlepage}
+    \centering
+    \vspace*{3cm} % vertical space from top
+
+    {\LARGE \textbf{Computer vision system for obstacle detection on railways} \par}
+    \vspace{1.5cm}
+
+    {\large Ivan Nikolaiesku \par}
+    \vspace{1cm}
+
+    {\large Supervisor: Stefan-Gheorghe Pentiuc \par}
+
+    \vfill % push the following content to bottom if needed
+
+    {\large \today \par}
+    
+\end{titlepage}
+
+
+\begin{abstract}
+    A synthesis of papers related to object detection was conducted. 
+    The most commonly discussed methods are deep learning algorithms. 
+    Classical computer vision algorithms continue to be used but rely on more hand-crafted feature extraction, which may be less reliable than the automatic extraction performed by deep learning algorithms and is generally more difficult to implement. 
+    The majority of systems reviewed either do not address or report challenges with object detection under poor lighting or adverse weather conditions. 
+    Only one system analyzed included a distance estimation algorithm as part of its approach.
+\end{abstract} \hspace{10pt}
+
+\providecommand{\keywords}[1]
+{
+  \small	
+  \textbf{\textit{Keywords---}} #1
+}
+\keywords{computer vision, machine learning, obstacle detection, railway segmentation}
+
+\tableofcontents
+\pagebreak
+
+
+
+\section{Guan et al. (2022): A Lightweight Framework for Obstacle Detection in the Railway Image Based on Fast Region Proposal and Improved YOLO-Tiny Network}
+
+Guan et al. (2022) proposed a lightweight framework for obstacle detection in railway images, utilizing a fast region proposal method and an improved YOLO-Tiny network. 
+The CRP module uses BING to propose regions where obstacles may be located.
+It selects 5 the best regions for a larger scale image and 15 for a smaller scale one.
+Using images of different sizes ensures that objects of different sizes are detected.
+Because a lot of those regions may overlap, the authors proposed a custom merging approach.
+It uses not just the typical intersection over union (IoU) measure, but introduces a new metric called intersection over minimum (IoM).
+
+The RODNet model is based on YOLOv4-tiny but redesigns the backbone.
+RODNet is specifically tailored for environments with limited computing resources, such as standard railway surveillance setups that cannot afford the high power and cost demands of large neural networks.
+Its architecture rebuilds the YOLOv4-tiny backbone using a modified one-shot aggregation (MOSA) block.
+
+RODNet integrates various residual blocks into the neck and head of the network.
+These residual blocks boost the detector's performance, allowing it to achieve higher detection accuracy without increasing the computational burden substantially.
+The network is capable of processing both the original whole image and candidate regions (as proposed by the preceding CRP module) in parallel. This dual-path strategy ensures that obstacles-especially small or distant ones, which are common in railway scenarios-are less likely to be missed, thereby maintaining high recall and precision.
+
+Evaluation of RODNet demonstrates its efficiency: it uses 48\% fewer parameters and 29\% fewer floating-point operations than YOLOv4-tiny and achieves more than a 68% improvement in inference speed on a CPU.
+While in the majority of cases keeping the same quality of predictions or only a bit worse in comparison to increased efficiency.
+
+The loss for the resulting model is calculated similarly as for the original YOLO model, as the sum of object classification loss, confidence loss, and bonding box regression loss.
+
+Authors proposed a custom post-processing pipeline that uses IoU-based fusion and IoM-based removal methods in order to solve the problem of erroneous prediction boxes.
+
+While showing improvements compared to the efficiency of YOLOv4-tiny, there still exists the problem of detecting objects of small size and occluded objects.
+Also, the authors do not address the problems related to weather, such as rain, poor lighting, or extreme lighting. \cite{guan}
+
+\section{Brucker et al. (2023): Local and Global Information in Obstacle Detection on Railway Tracks}
+
+Int this paper Brucker et al. (2023) introduces the local segmentation model which is trained to classify each pixel as railway or background.
+It restricts its view to small patches, focusing only on local patterns around each pixel.
+This model learns the distinct, repetitive appearance of railway tracks.
+Negative examples use random non-railway images, with all pixels marked as background.
+This helps the model avoid confusing unrelated patterns with tracks.
+At inference, the model outputs a pixel-wise classification map.
+Pixels within the projected rail area that do not match the learned railway features are marked as anomalies.
+These anomalous pixels may indicate obstacles, but the model does not identify obstacle types.
+Anything on the railway that does not look like normal railway is flagged.
+Rail position in the image is given by projecting a prior rail map using the train's pose and camera intrinsics.
+
+A hallucination model creates an obstacle-free version of the input image.
+It is trained to reconstruct normal, empty railway scenes.
+The hallucinated image acts as a reference for expected appearance.
+A semantic differentiator network compares the original and hallucinated images.
+It predicts where the semantic class changes between the two images.
+A change in class suggests something is present in the real scene but not in the ideal, obstacle-free scene.
+This provides a further check for obstacles, especially for those not caught by local patterns alone.
+The semantic differentiator also uses a restricted receptive field, analyzing limited context.
+
+Auto-Encoder models are baseline comparisons.
+They reconstruct typical railway images, flagging regions with high reconstruction error as anomalies.
+These models struggle with small or subtle obstacles that look similar to railway background.
+
+Classical methods, including edge detection, background subtraction, and Hough Transform, are discussed as related work.
+These methods rely on geometric or low-level changes in the image.
+They are not part of the main approach, but serve as additional baselines.
+
+The local segmentation model finds rails by learning their patterns.
+It detects obstacles by marking any deviation from normal patterns in rail areas.
+The hallucination and semantic differentiation models compare actual and ideal images, flagging differences as potential obstacles.
+Auto-encoder and classical vision baselines are used only for comparison. 
+
+The proposed framework shows better performance compared to other models in detecting smaller objects and objects that blend in the environment.
+Similarly lack of available datasets is a problem.
+\cite{brucker}
+
+\section{Ristić-Durrant et al. (2021): A Review of Vision-Based On-Board Obstacle Detection and Distance Estimation in Railways }
+
+Ristić-Durrant et al. (2021) organized the reviewed papers based on the type of algorithm.
+Traditional computer vision algorithms rely on features that are hand-picked by developers, while deep learning-based methods simplify development by minimizing (though not eliminating) the need for explicit feature engineering.
+
+The authors analyzed in this review paper used different technologies for recording the railway, but the most common are regular cameras due to their relatively low cost.
+Technologies such as LiDAR, infrared radar, and laser sensors were also used.
+Different combinations of these sensors were implemented in some of the articles analyzed in the review.
+
+When analyzing traditional computer vision methods for railway detection, a common approach is to use geometrical features of the rails.
+These include constant width, parallel lines, and the intersection of lines at a vanishing point in perspective-distorted images.
+This allowed the authors of the analyzed articles to employ algorithms such as Canny edge detection, Hough transform, and Histogram of Oriented Gradients.
+A Kalman filter was mentioned as one algorithm for tracking railway.
+Some papers used Inverse Projective Mapping to obtain a bird's-eye view, which is common among those aiming for this perspective.
+Difference of Gaussian smoothing filters were used by some authors to remove motion blur.
+In some studies, the rail line was divided into four parts: near, far, remote, and horizon; after which a Gabor wavelet filter was applied to each segment.
+
+Some authors opted for statistical analysis instead of relying solely on the geometrical properties of the tracks.
+One example is the use of polynomial approximation.
+
+The majority of papers the authors reviewed used detected rail tracks to detect objects directly on them or on some region around them.
+Background subtraction could be used to detect objects by comparing previously existing photos from similar locations.
+From the presented methods using classical CV algorithms, background subtraction and Principal Components Analysis (PCA) are the only ones referenced.
+The majority of algorithms that use classical CV methods detect any type of obstacles.
+
+The majority of reviewed articles do not have a way of estimating distance to detected objects, only the maximal distance at which they are able to detect the obstacles.
+While there were some articles that estimated distance for tasks such as automatic docking of a locomotive (by reformulating the problem as perspective to point), no example was provided specifically for obstacle detection.
+The most reliable way of detecting the distance is utilizing a laser rangefinder.
+
+The majority of obstacle detection datasets are not available to the general public, and even the existing ones have limits when it comes to commercial application.
+
+For obstacle detection, only algorithms that employ deep learning were analyzed.
+Established algorithms such as YOLO and R-CNN were adapted for tasks of railway detection or/and obstacle detection.
+Some authors implemented more novel methods to improve accuracy, such as Feature Fusion Refine Network (FR-Net), Differential Feature Fusion CNN (DFF-Net), and Feature-Enhanced Single-Shot Detector (FE-SSD).
+
+Only one deep learning system had a distance estimation model (DisNet) that inferred distance to objects based on features of the bounding box.
+
+Because of the lack of real-life videos of obstacles being on rails, the author of the paper concluded that it might be beneficial to develop a way to generate a dataset with such objects.
+
+One feature that the majority of systems lacked is distance estimation.
+They either did not include it or omitted details of its implementation.
+Another is the lack of datasets for obstacle detection, and in those that exist, the lack of some rarer obstacles (trees, rocks). \cite{durrant}
+
+\section{Chen Chenglin et al. (2024): Real-Time Railway Obstacle Detection Based on Multitask Perception Learning}
+
+In this paper Chen Chenglin et al. (2024) proposed a framework for object detection and railway segmentation. 
+What is interesting about this implementation is that authors decided to combine segmentation and obstacle detection model in a single model.
+This was achieved using backbone and neck from YOLOv5 model and implemeting custom heads of the model.
+As loss functions authors chose to adhere to YOLO default loss functions.
+
+For segmentation task authors designe custom encoder and decoder customized for different size of objects (small, medium, large).
+
+After model have detected object boxes and segmentation masks this data is being analyzed in postproessing stage.
+Firstly author fix segmentation mask. 
+Because the nature of segmentation task, finding pixels that correspond to the object, there often may be gaps or ragged structures that in or around the mask.
+Gaps are being removed and contour of the mask is being simplified.
+In final the distance between the rails and bound box is being assesed.
+Based on this distance the the risk level is evaluated. 
+
+For evaluation authors used three diferent datasets. 
+As in other papers the problem of detection of small or distant obstacles still persisted.
+Authors found that dataset with small number of elements will degrade detection quality.
+Different training schemes were tried. 
+Model trained for single task (segmentaiton or detection) showed better performance for their respective tasks.
+End to end training (training model for both tasks simultaniaously) showed a good compromise between performance of the two tasks.
+\cite{chen}
+
+
+\bibliographystyle{vancouver}
+\bibliography{bib}
+\end{document}
