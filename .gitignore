@@ -9,3 +9,14 @@ rawped_dataset/
 .ruff_cache/
 .vscode/
 .env
+*.ipynb
+*.aux
+*.bbl
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.toc
+.xdp-*
+supplementary.md
+.latex_tmp/

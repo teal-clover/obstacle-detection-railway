@@ -1,4 +1,13 @@
 ultralytics
-comet_ml
+clearml
 go-task-bin
 ruff
+jupytext
+roboflow
+opencv-python
+pandas
+seaborn
+shapely
+gdown
+ipykernel
+notebook

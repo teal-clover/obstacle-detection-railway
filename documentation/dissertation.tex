@@ -1,0 +1,478 @@
+\documentclass[11pt]{article}
+
+% Packages
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Styles
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+}
+\lstset{style=mystyle}
+
+% Margins
+\topmargin=-0.45in
+\evensidemargin=0in
+\oddsidemargin=0in
+\textwidth=6.5in
+\textheight=9.0in
+\headsep=0.25in
+
+\setitemize{noitemsep,topsep=0pt,parsep=0pt,partopsep=0pt}
+
+\title{ Computer vision system for obstacle detection on railways }
+\author{ Ivan Nikolaiesku }
+\date{\today}
+
+\begin{document}
+\maketitle
+\pagebreak
+
+% Optional TOC
+\tableofcontents
+\pagebreak
+
+\section{Railway segmentation}\label{railway-segmentation}
+
+\subsection{Datasets}\label{datasets}
+
+Before analyzing the performance of the model of custom dataset it's
+important to describe metrics used for that.
+
+Metrics:
+
+\begin{itemize}
+\item
+  \texttt{box\_loss} - measures the discrepancy between the predicted
+  bounding box and the ground truth bounding box, primarily by
+  calculating errors in the center point coordinates and dimensions
+  (width and height). \cite{luhao}
+\item
+  \texttt{seg\_loss} - evaluates the precision of segmentation masks,
+  enabling the model to effectively distinguish targets from the
+  background. \cite{luhao}
+\item
+  \texttt{cls\_loss} - calculates errors in class predictions, refining
+  the model's ability to correctly identify target types. \cite{luhao}
+\item
+  \texttt{dfl\_loss} - treats class labels as probability distributions,
+  allows to detect class imbalance in object detection. \cite{luhao}
+\item
+  \texttt{recall} - the ability of the model to identify all instances
+  of objects in the images. \cite{yolo-metrics}
+\item
+  \texttt{precision} - measures the accuracy of the detected objects,
+  indicating how many detections were correct. \cite{yolo-metrics}
+\item
+  \texttt{mAP50} - calculates mean average precision calculated at an
+  intersection over union (IoU) threshold of 0.50. It's a measure of the
+  model's accuracy considering only the ``easy'' detections.
+  \cite{yolo-metrics}
+\item
+  \texttt{mAP50-95} - the average of the mean average precision
+  calculated at varying IoU thresholds, ranging from 0.50 to 0.95. It
+  gives a comprehensive view of the model's performance across different
+  levels of detection difficulty. \cite{yolo-metrics}
+\end{itemize}
+
+Note: Only after training the models I found out that by default YOLO
+applies own augmentation to the dataset. 
+Therefore this might have resulted in data that is too distorted, not being representative of
+real world inputs.
+
+\subsubsection{External dataset}\label{external-dataset}
+
+Dataset link:
+https://universe.roboflow.com/insignio/rail2-nltco-bxcwf/dataset/1)
+
+Image samples in dataset have next augmentation settings:
+
+\begin{itemize}
+\item
+  Rotation: Between -15° and +15°
+\item
+  Shear: ±13° Horizontal, ±15° Vertical
+\item
+  Noise: Up to 1.68\% of pixels
+\item
+  Cutout: 8 boxes with 4\% size each
+\end{itemize}
+
+A random combination of each augmentation transformations is applied to
+each image, generating 3 images for each sample. In total amounting to
+16710 images for training set.
+
+Dataset had a lot of imperfections, for example often few different
+rails were annotated as being a single object (\autoref{fig:wrong-ann}).
+From two railways only one was annotated. And in some cases single rail
+was annotated as multiple railways.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.25\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/wrong-annotating.png}
+        \caption{Wrong annotation}
+        \label{fig:wrong-ann}
+    \end{subfigure}
+    \hspace{1cm}
+    \begin{subfigure}[b]{0.25\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/wrong-annotating2.png}
+        \caption{Another wrong annotation}
+        \label{fig:wrong-ann2}
+    \end{subfigure}
+    \caption{Examples of wrong annotations}
+    \label{fig:wrong-annotations}
+\end{figure}
+
+Model was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
+
+Also how we can see from the same picture few iterations of augmentation were applied to the images. 
+For example, the images are very noisy (\autoref{fig:wrong-ann}), much more than specified in Roboflow augmentation settings.
+Which means author used images that already were augmented and further applied augmentation to them.
+According to the metrics (\autoref{fig:ext-conf-mat}, \autoref{fig:ext-metrics}) model based on this dataset 
+has better performance than our dataset (\autoref{fig:own-conf-mat}). 
+But there could be a problem because same images exist in training and validation samples.
+
+This resulted in necessity of creating own dataset with better control over images used for annotation.
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/confusion-matrix-own.png}
+      \caption{Custom dataset}
+      \label{fig:own-conf-mat}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/confusion-matrix-external.png}
+      \caption{External dataset}
+      \label{fig:ext-conf-mat}
+  \end{subfigure}
+  \caption{Confusion matrices for the custom and external datasets.}
+  \label{fig:conf-matrices}
+\end{figure}
+
+\begin{figure}
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/plots-own.png}
+      \caption{Custom dataset}
+      \label{fig:own-metrics}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/plots-external.png}
+      \caption{External dataset}
+      \label{fig:ext-metrics}
+  \end{subfigure}
+  \caption{Other evaluation metrics for the custom and external datasets.}
+  \label{fig:other-metrics}
+\end{figure}
+
+\subsubsection{Custom dataset}\label{my-dataset}
+
+Dataset link:
+https://universe.roboflow.com/roboflow-mlnr8/railway-seg-q8dug/dataset/3
+
+To train the segmentation model, custom annotations were added to rail images from publicly available datasets with proper licenses. 
+I did this because the existing annotations were not accurate enough. 
+My sister helped me with the annotation process.
+
+At the time of running experiments there were only 200 annotated images.
+In order to increase this amount was used augmentation functionality of Roboflow platform. 
+Next augmentation settings were applied for each training sample:
+
+\begin{itemize}
+\item
+  Rotation: Between -15° and +15°
+\item
+  Brightness: Between -10\% and +10\%
+\item
+  Noise: Up to 1.81\% of pixels
+\end{itemize}
+
+All images were scaled to size 640x640.
+Model was trained for 10 hours around 300 epochs.  
+
+(B) and (M) are meant to represent specific metrics for box and mask. Mask
+represents desired segmentation mask while box approximation of that
+mask as a box. For this task (M) metrics represent the
+interesting ones for case of this dataset.
+
+We can see that validation segmentation loss is slowly increasing while
+train segmentation loss is decreasing, which is indicative of
+over-fitting. The training was automatically stopped after 100 epochs of
+lack of improvements.
+
+
+\subsection{Continuing training}\label{continuing-training}
+
+Since training on the external railway segmentation dataset takes a long
+  time (31 epochs in 10 hours for external dataset), 
+  I tried continuing from the finished model checkpoint. 
+However, I overlooked that resuming resets the learning rate to its initial value, 
+  causing unstable, "ragged" segmentation loss (\autoref{fig: ragged}) at the start of each continuation. 
+This effectively resets training progress every time.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.5\textwidth]{./assets/segmentation/ragged_seg_loss.png}
+\caption{Segmentation loss when restarting training}
+\label{fig: ragged}
+\end{figure}
+
+\subsection{Conclusion}\label{conclusion}
+
+Both models were compared on test sample from custom dataset. While no
+identical image was used in train, validation and test samples; some of
+locations were very similar which might have given unfair advantage to
+model trained on custom dataset.
+
+The model trained on custom dataset generates more accurate railway masks with higher confidence. 
+However, one limitation is that many training and testing images come from similar locations, 
+  which could give the model an unfair advantage. 
+To address this, we could collect test images from entirely different locations to better evaluate the model's 
+  performance.
+
+\begin{figure}
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/confusion_matrix.png}
+        \caption{Confusion matrix for model based on custom datasets}
+        \label{fig:cm-mine}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/confusion_matrix.png}
+        \caption{Confusion matrix for model based on external dataset}
+        \label{fig:cm-external}
+    \end{subfigure}
+    \caption{Comparison of confusion matrices}
+    \label{fig:cm-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/MaskP_curve.png}
+        \caption{My dataset}
+        \label{fig:p-mine}
+    \end{subfigure}
+    \vspace{0.5cm}
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/MaskP_curve.png}
+        \caption{External dataset}
+        \label{fig:p-external}
+    \end{subfigure}
+    \caption{Precision depending on confidence.}
+    \label{fig:p-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/MaskR_curve.png}
+      \caption{My dataset}
+      \label{fig:r-mine}
+  \end{subfigure}
+  \vspace{0.5cm}
+  \begin{subfigure}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/MaskR_curve.png}
+      \caption{External dataset}
+      \label{fig:r-external}
+  \end{subfigure}
+  \caption{Recall depending on confidence.}
+  \label{fig:r-comparison}
+\end{figure}
+
+The model trained on custom dataset generates more accurate railway masks with higher confidence (\autoref{fig:p-comparison} and \autoref{fig:r-comparison}). 
+However, one limitation is the size of test samples only 12 images. 
+And another is that many training and testing images come from similar locations, 
+  which could give the model an unfair advantage. 
+To address this, we could collect test images from entirely different locations to better evaluate the model's 
+  performance.
+
+\subsection{Code description}\label{code-description}
+
+\subsubsection{Railway detection}
+
+Importing code all the libraries and setting up the necessary constants
+variables. Using pathlib allows code to be executable on all systems.
+The script is being located at \lstinline|base/railway_detection/train.py|
+
+\begin{lstlisting}[language=Python]
+from datetime import datetime
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+from clearml import Task
+from commons import create_results_folder
+from ultralytics import YOLO
+
+DATASET_NAME = "rail2-nltco"
+DATA_PATH = Path(f"./assets/datasets/{DATASET_NAME}/data.yaml")
+TRAINING_PATH = Path("./assets/training")
+TRAINED_MODEL_PATH = Path("./assets/models/best.pt")
+\end{lstlisting}
+
+\lstinline{Task.init} creates a new reproducible Task. 
+Task objects, which, together with their linked experiment components, represent the experiment that is currently in progress. 
+For ClearML project with name \lstinline{project_name} new experiment \lstinline{task_name} is set based on the time, so no existing experiment is overwritten. 
+\lstinline{.set_parameter} allows to set values for hyper parameters, tracking them. Model variant name is stored as an example.
+
+\begin{lstlisting}[language=Python]
+task = Task.init(
+    project_name="Railway Detection",
+    task_name=datetime.now().strftime("%Y-%m-%d-%H")
+)
+model_variant = "yolo11n-seg.pt"
+task.set_parameter("model_variant", model_variant)
+\end{lstlisting}
+
+Another way of storing hyper-parameters is `.connect` method.
+It allows to store object elements as parameters.
+Then those parameters are sent to `model.train` method.
+Rest of logging is implemented natively by YOLO class.
+\lstinline|batch| parameter specifies how many images are processed in single iterations.
+When represented as a float from 0 to 1 it will represent percent of RAM used at single iteration.
+
+\begin{lstlisting}[language=Python]
+model = YOLO(model_variant)
+
+args = dict(
+    data=DATA_PATH.resolve(),
+    project=TRAINING_PATH,
+    name=DATASET_NAME,
+    batch=0.9,
+    # time=8,
+    epochs=400,
+    patience=0,
+    # freeze=5,
+    save_period=20,
+    deterministic=True,
+)
+
+task.connect(args)
+
+results = model.train(**args)
+\end{lstlisting}
+
+\subsubsection{Obstacle detection}
+
+The code for training obstacle detection models is very similar. 
+The only difference is the model used for that task.
+It is being located at \lstinline|base/object_detection/train.py|.
+
+\begin{lstlisting}[language=Python]
+import datetime
+from pathlib import Path
+
+from clearml import Task
+from ultralytics import YOLO
+
+ASSETS_PATH = Path("./assets")
+DATASET_NAME = "rawped"
+TRAIN_NAME = "rawped"
+MODEL_PATH = "yolo11n.pt"
+
+DATA_PATH = ASSETS_PATH / "datasets" / DATASET_NAME / "data.yml"
+TRAINING_PATH = ASSETS_PATH / "training"
+
+t = datetime.datetime.now()
+task = Task.init(
+    project_name="Object Detection", 
+    task_name=t.strftime("%H/%m/%d/%Y")
+)
+
+model_variant = "yolo11s"
+
+task.set_parameter("model_variant", model_variant)
+
+model = YOLO(f"{model_variant}.pt")
+
+args = dict(
+    data=DATA_PATH.resolve(),
+    name=TRAIN_NAME,
+    batch=0.9,
+    epochs=300,
+    freeze=15,
+    save_period=10,
+    deterministic=False,
+)
+
+task.connect(args)
+
+results = model.train(**args)
+\end{lstlisting}
+
+\subsubsection{Utility scripts}
+
+For comparing two trained models simple script was written. 
+It takes as input paths to models and output directory.
+
+\begin{lstlisting}[language=Python]
+import argparse
+from pathlib import Path
+
+from ultralytics import YOLO
+
+parser = argparse.ArgumentParser(
+    prog="Script Compare Models",
+    description="Compare two YOLO models.",
+    epilog="Results were saved in scripts folder.",
+)
+
+parser.add_argument("-m1", "--first_model")
+parser.add_argument("-m2", "--second_model")
+parser.add_argument("-d", "--data")
+\end{lstlisting}
+
+After arguments are parsed, the models are loaded. 
+Project path is set to the same path, and using \lstinline|name| parameter
+new folders are being created for each model.
+
+\begin{lstlisting}[language=Python]
+args = parser.parse_args()
+
+first_model_path = Path(args.first_model)
+second_model_path = Path(args.second_model)
+first_model = YOLO(first_model_path)
+second_model = YOLO(second_model_path)
+
+project_path = Path("./assets/validation_runs")
+first_model.val(
+    data=args.data,
+    name=first_model_path.name,
+    project=project_path.resolve(),
+    split="test",
+)
+second_model.val(
+    data=args.data,
+    name=second_model_path.name,
+    project=project_path.resolve(),
+    split="test",
+)
+\end{lstlisting}
+
+
+%--/Paper--
+\bibliographystyle{unsrt}
+\bibliography{bib}
+\end{document}
