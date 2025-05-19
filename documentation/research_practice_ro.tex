@@ -1,0 +1,257 @@
+\documentclass[12pt]{article}
+% Pachete
+\usepackage[romanian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Stiluri
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+}
+\lstset{style=mystyle}
+
+% Margini
+\topmargin=-0.45in
+\evensidemargin=0in
+\oddsidemargin=0in
+\textwidth=6.5in
+\textheight=9.0in
+\headsep=0.25in
+
+\setitemize{noitemsep,topsep=0pt,parsep=0pt,partopsep=0pt}
+
+
+
+\begin{document}
+\begin{titlepage}
+    \centering
+    \vspace*{3cm} % spațiu vertical de sus
+
+    {\LARGE \textbf{Sistem computer vision pentru detecția obstacolelor pe căile ferate} \par}
+    \vspace{1.5cm}
+
+    {\large Ivan Nikolaiesku \par}
+    \vspace{1cm}
+
+    {\large Îndrumător: Stefan-Gheorghe Pentiuc \par}
+
+    \vfill % împinge conținutul următor jos dacă este necesar
+
+    {\large \today \par}
+    
+\end{titlepage}
+
+
+\begin{abstract}
+    A fost realizată o analiză a lucrărilor legate de detectarea obstacolelor pe căile ferate.
+    Cele mai des discutate metode sunt algoritmii de deep learning.
+    Algoritmii clasici de computer vision continuă să fie utilizați, dar se bazează pe extragerea manuală a caracteristicilor, 
+    care poate fi mai puțin fiabilă decât extragerea automată realizată de algoritmii de deep learning 
+    și este, în general, mai dificil de implementat.
+    Majoritatea sistemelor analizate fie nu abordează, fie raportează dificultăți cu detecția obiectelor 
+    în condiții de iluminare slabă sau vreme nefavorabilă.
+    Doar un singur sistem analizat a inclus un algoritm de estimare a distanței ca parte a abordării sale.
+\end{abstract} \hspace{10pt}
+
+\providecommand{\keywords}[1]
+{
+  \small	
+  \textbf{\textit{Cuvinte cheie---}} #1
+}
+\keywords{computer vision, machine learning, obstacle detection, railway segmentation}
+
+\tableofcontents
+\pagebreak
+
+\section{Introducere}
+
+Accidentele pe căile ferate reprezintă o problemă majoră.
+Conform datelor Eurostat \cite{eurostat}, România se situează pe locul 6 în Uniunea Europeană în ceea ce privește numărul de accidente raportate la 1000 km de cale ferată (Fig. \ref{fig:eu-states}).
+De asemenea, la nivelul întregii Uniuni Europene, numărul accidentelor a început să crească începând cu anul 2021 (Fig. \ref{fig:eu}).
+
+Pe lângă riscul direct pentru viața călătorilor și angajaților din domeniul feroviar, accidentele cauzează daune economice considerabile. 
+Chiar și în cazurile în care acestea nu conduc la pierderi de vieți omenești, impactul financiar este semnificativ, afectând companiile de transport, 
+infrastructura feroviară și economia locală. 
+Costurile includ repararea echipamentelor și infrastructurii, pierderile generate de întârzieri și perturbări în trafic, precum și cheltuielile administrative.
+
+Având in vedere aceste aspecte, realizarea unui sistem de identificare al obstacolelor pe căile ferate poate duce la prevenirea unei părți din accidente.
+
+
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/research_practice/eu_years.png}
+        \caption{UE dupa ani.}
+        \label{fig:eu}
+    \end{subfigure}
+    \hspace{1cm}
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{./assets/research_practice/by_country.png}
+        \caption{UE dupa state.}
+        \label{fig:eu-states}
+    \end{subfigure}
+    \caption{Statistici legate de accidente pe căile ferate.}
+    \label{fig:wrong-annotations}
+\end{figure}
+
+
+\section{Guan et al. (2022): A Lightweight Framework for Obstacle Detection in the Railway Image Based on Fast Region Proposal and Improved YOLO-Tiny Network}
+
+Guan et al. (2022) au propus un framework lightweight pentru detecția obstacolelor alcatuita din mai multe module.
+Modulul CRP folosește BING pentru a propune regiuni unde ar putea fi localizate obstacole.
+Se selectează 5 cele mai bune regiuni pentru o imagine la scară mare și 15 pentru una la scară mică.
+Folosirea imaginilor de dimensiuni diferite asigură detecția obiectelor de mărimi diferite.
+Deoarece multe dintre aceste regiuni pot să se suprapună, autorii au propus o metodă de combinare a lor.
+Aceasta folosește nu doar măsura tipică intersection over union (IoU), ci introduce o nouă metrică numită intersection over minimum (IoM).
+
+Modelul RODNet se bazează pe YOLOv4-tiny, dar reproiectează backbone-ul.
+RODNet este adaptat special pentru medii cu resurse de calcul limitate.
+Arhitectura sa reconstruiește backbone-ul YOLOv4-tiny folosind un bloc one-shot aggregation (MOSA) modificat.
+RODNet integrează diverse blocuri în neck și head-ul rețelei.
+Aceste blocuri reziduale îmbunătățesc performanța detectorului, permițând obținerea unei acurateți mai mari la detecție fără a crește semnificativ necesitatile puterii computaționale.
+Rețeaua este capabilă să proceseze atât imaginea originală întreagă, cât și regiunile candidate (propuse de modulul CRP anterior) în paralel.
+Această strategie dual-path asigură că obstacolele - în special cele mici sau îndepărtate, frecvente în scenariile feroviare - sunt mai puțin susceptibile de a fi ratate, menținând astfel un recall și o precizie ridicate.
+
+Evaluarea RODNet demonstrează eficiența sa: utilizează cu 48\% mai puțini parametri și cu 29\% mai puține operații cu virgulă mobilă decât YOLOv4-tiny și obține o îmbunătățire de peste 68\% a vitezei de inferență pe CPU.
+În majoritatea cazurilor, menține aceeași calitate a predicțiilor sau doar puțin mai slabă având in acelasi timp o eficiența crescută în comparare cu alte modele.
+
+Funcția de loss pentru modelul rezultat este calculată similar cu modelul YOLO original, ca sumă a object classification loss, confidence loss și bonding box regression loss.
+
+Autorii au propus un pipeline custom de post-procesare care folosește metode de fuziune bazate pe IoU și eliminare bazată pe IoM pentru a rezolva problema cutiilor de predicție eronate.
+
+Deși prezintă îmbunătățiri față de eficiența YOLOv4-tiny, persistă problema detecției obiectelor de dimensiuni mici și a celor ocluzate.
+De asemenea, autorii nu abordează problemele legate de condițiile meteo, precum ploaia, iluminarea slabă sau iluminarea extremă.
+\cite{guan}
+
+\section{Brucker et al. (2023): Local and Global Information in Obstacle Detection on Railway Tracks}
+
+În această lucrare, Brucker et al. (2023) introduc modelul local de segmentare, antrenat să clasifice fiecare pixel ca railway sau background.
+Modelul își restricționează vizualizarea la patch-uri mici, concentrându-se doar pe pattern-urile locale din jurul fiecărui pixel.
+Acest model învață aspectul distinct și repetitiv al șinelor de cale ferată.
+Exemplele negative folosesc imagini aleatorii care nu conțin railway, cu toți pixelii marcați ca background.
+Acest lucru ajută modelul să evite confuzia între pattern-uri fără legătură și șine.
+La inferență, modelul generează o mapare de clasificare pixel cu pixel.
+Pixelii din zona proiectată a șinelor care nu se potrivesc cu caracteristicile învățate ale railway sunt marcați ca anomalii.
+Acești pixeli anomali pot indica obstacole, însă modelul nu identifică tipul obstacolului.
+Orice pe railway care nu arată ca o cale ferată normală este semnalizat.
+
+Un model de halucinare creează o versiune fără obstacole a imaginii de intrare.
+Este antrenat să reconstruiască scene normale, fara obstacole, de cale ferată.
+Imaginea hallucinated acționează ca referință pentru aspectul așteptat.
+O rețea semantic differentiatoare compară imaginea originală cu cea hallucinated.
+Ea prezice unde clasa semantică se schimbă între cele două imagini.
+O schimbare de clasă sugerează că ceva este prezent în scena reală, dar nu și în scena ideală, fără obstacole.
+Aceasta oferă o verificare suplimentară pentru obstacole, mai ales pentru cele care nu sunt detectate doar prin pattern-uri locale.
+Differentiatorul semantic folosește de asemenea un receptive field restricționat, analizând un context limitat.
+
+Modelele Auto-Encoder sunt folosite ca baseline pentru comparație.
+Acestea reconstruiesc imagini tipice de cale ferată, semnalând ca anomalii regiunile cu eroare mare de reconstrucție.
+Aceste modele au dificultăți cu obstacole mici sau subtile care seamănă cu background-ul railway.
+
+Metodele clasice, inclusiv edge detection, background subtraction și Hough Transform, sunt discutate ca lucrări conexe.
+Aceste metode se bazează pe schimbări geometrice sau de nivel scăzut în imagine.
+Nu fac parte din abordarea principală, ci servesc drept baseline suplimentare.
+
+Modelul propus arată performanțe mai bune comparativ cu alte modele analizate, în detectarea obiectelor mici și a celor care se integrează în mediu.
+Similar cu alte cercetari, lipsa dataset-urilor disponibile reprezintă o problemă.
+\cite{brucker}
+
+\section{Ristić-Durrant et al. (2021): A Review of Vision-Based On-Board Obstacle Detection and Distance Estimation in Railways }
+
+Ristić-Durrant et al. (2021) au organizat lucrările revizuite pe baza tipului de algoritm.
+Algoritmii tradiționali de computer vision se bazează pe caracteristici selectate manual de dezvoltatori, 
+în timp ce metodele bazate pe deep learning simplifică dezvoltarea prin minimizarea (deși nu eliminarea completă) necesității de feature engineering explicit.
+
+Autorii analizați în această lucrare de review au folosit tehnologii diferite pentru înregistrarea căii ferate, dar cele mai comune sunt camerele obișnuite datorită costului lor relativ scăzut.
+Tehnologii precum LiDAR, radar infraroșu și senzori laser au fost de asemenea folosite intr-o parte din articole.
+Diferite combinații ale acestor senzori au fost implementate în unele dintre articolele analizate în review.
+
+La analiza metodelor tradiționale de computer vision pentru detecția căii ferate, o abordare comună este utilizarea caracteristicilor geometrice ale șinelor.
+Acestea includ lățimea constantă, linii paralele și intersecția liniilor într-un punct de fugă în imaginile distorsionate în perspectivă.
+Aceasta le-a permis autorilor articolelor analizate să utilizeze algoritmi precum Canny edge detection, Hough transform și Histogram of Oriented Gradients.
+Kalman filter a fost menționat ca algoritm pentru tracking căii ferate.
+Unele lucrări au folosit Inverse Projective Mapping pentru a obține o vedere bird's-eye, ceea ce este comun pentru cei care urmăresc această perspectivă.
+Difference of Gaussian smoothing filters au fost folosite de unii autori pentru a elimina blur-ul de mișcare.
+În unele studii, linia șinei a fost împărțită în patru părți: near, far, remote și horizon; 
+după care un Gabor wavelet filter a fost aplicat fiecărui segment.
+
+Unii autori au optat pentru analiza statistică în loc să se bazeze doar pe proprietățile geometrice ale șinelor.
+Un exemplu este utilizarea aproximarii polinomiale.
+
+Majoritatea lucrărilor revizuite de autori au folosit șinele detectate pentru a detecta obiecte direct pe ele sau pe o regiune din jurul lor.
+Background subtraction poate fi folosit pentru a detecta obiecte prin compararea fotografiilor existente anterior din locații similare.
+Dintre metodele prezentate care folosesc algoritmi clasici de CV pentru detectarea obstacolelor, doar background subtraction și Principal Components Analysis (PCA) sunt menționate.
+Algoritmii care folosesc metode clasice de CV detectează orice tip de obstacol.
+
+Majoritatea articolelor revizuite nu au o metodă de estimare a distanței până la obiectele detectate, ci doar distanța maximă la care pot detecta obstacolele.
+Deși au existat unele articole care estimau distanța pentru sarcini precum automatic docking al unei locomotive (prin reformularea problemei ca perspectivă către punct).
+Cea mai fiabilă metodă de estimare a distanței este utilizarea unui laser rangefinder.
+
+Majoritatea dataset-urilor pentru detecția obstacolelor nu sunt disponibile publicului larg, iar chiar și cele existente au limitări pentru aplicații comerciale.
+
+Pentru detecția obstacolelor, au fost analizate doar algoritmi care folosesc deep learning.
+Algoritmi consacrați precum YOLO și R-CNN au fost adaptați pentru sarcini de railway detection și/sau obstacle detection.
+Unii autori au implementat metode mai noi pentru a îmbunătăți acuratețea, cum ar fi Feature Fusion Refine Network (FR-Net), Differential Feature Fusion CNN (DFF-Net) și Feature-Enhanced Single-Shot Detector (FE-SSD).
+
+Doar un singur sistem de deep learning a avut un model de estimare a distanței (DisNet) care estima distanța până la obiecte pe baza caracteristicilor bounding box-ului.
+
+Din cauza lipsei videoclipurilor reale cu obstacole pe șine, autorul lucrării a concluzionat că ar fi benefic să se dezvolte o metodă de generare a unui dataset cu astfel de obiecte.
+
+O caracteristică care lipsește la majoritatea sistemelor este estimarea distanței.
+Fie nu a fost inclusă, fie au fost omise detalii despre implementarea acesteia.
+O altă problemă este lipsa dataset-urilor pentru detecția obstacolelor, iar în cele existente, lipsa unor obstacole mai rare (copaci, pietre).
+\cite{durrant}
+
+\section{Chen Chenglin et al. (2024): Real-Time Railway Obstacle Detection Based on Multitask Perception Learning}
+
+În această lucrare, Chen Chenglin et al. (2024) au propus un framework pentru object detection și railway segmentation.
+Ce este interesant la această implementare este faptul că autorii au decis să combine modelul de segmentare și cel de obstacle detection într-un singur model.
+Acest lucru a fost realizat folosind backbone și neck din modelul YOLOv5 și implementând heads personalizate pentru model.
+Ca funcții de loss, autorii au ales să respecte funcțiile de loss identice din YOLO.
+
+Pentru sarcina de segmentare, autorii au proiectat un encoder și un decoder personalizate pentru dimensiuni diferite de obiecte (mic, mediu, mare).
+
+După ce modelul a detectat bounding boxes și măști de segmentare, aceste date sunt analizate în etapa de postprocesare.
+În primul rând, autorii corectează masca de segmentare.
+Datorită naturii sarcinii de segmentare, identificarea pixelilor care corespund obiectului poate duce la apariția unor goluri sau structuri neregulate în sau în jurul măștii.
+Golurile sunt eliminate, iar conturul măștii este simplificat.
+În final, se evaluează distanța dintre șine și bounding box.
+Pe baza acestei distanțe, se evaluează nivelul de risc.
+
+Pentru evaluare, autorii au folosit trei dataset-uri diferite.
+Ca și în alte lucrări, problema detecției obstacolelor mici sau îndepărtate a persistat.
+Autorii au constatat că un dataset cu un număr mic de elemente degradează calitatea detecției.
+Au fost încercate scheme de antrenare diferite.
+Modelul antrenat pentru o singură sarcină (segmentare sau detecție) a arătat performanțe mai bune pentru sarcina respectivă.
+Antrenarea end-to-end (antrenarea modelului pentru ambele sarcini simultan) a oferit un compromis bun între performanța celor două sarcini.
+\cite{chen}
+
+\section{Concluzii}
+O familie de modele recurente în articolele citite a fost YOLO.
+Ele erau folosite ca model principal pentru detectarea obiectelor,
+sau ca bază a arhitecturii modelului customizat,
+sau ca exemplu cu care au fost comparate modelele dezvoltate de cercetători.
+
+Doar YOLO cu versiunea 5 și mai jos a fost luată în considerare.
+Compararea modelelor cu versiuni mai noi poate fi benefic.
+De asemenea, crearea modelelor similare cu cele prezentate de cercetători, dar cu backbone de la o versiune mai nouă de YOLO, este posibil să ducă la modele cu precizie și recall mai mari.
+
+O problemă recurentă în toate articolele a fost detectarea obstacolelor mici sau îndepărtate.
+Compararea modelelor pe baza metricilor la diferite distanțe poate duce la rezultate folositoare.
+De asemenea, integrarea modulului de calculare a distanței poate fi benefic.
+
+Lipsa dataseturilor pentru segmentarea liniei de tren si pentru detectarea obstacolelor langa si pe liniile de tren,
+este o alta problemă care ar fi posibil de rezolvat.
+
+\bibliographystyle{vancouver}
+\bibliography{bib}
+\end{document}
