@@ -58,3 +58,10 @@ tasks:
       - gdown --fuzzy https://drive.google.com/file/d/1T6mZHNcVltnTSzdMGe4FPR4ND4njszI_/view?usp=sharing
       - unzip segmentation -d assets
       - rm segmentation.zip
+  
+  setup-datasets:
+    cmds:
+      - mkdir -p assets
+      - mkdir -p assets/object_detection
+      - mkdir -p assets/object_detection/datasets
+      - roboflow download -f yolov11 -l ./assets/object_detection/datasets/railway-obstacles-hdzkw https://universe.roboflow.com/object-detection-kiubu/railway-obstacles-hdzkw/dataset/1

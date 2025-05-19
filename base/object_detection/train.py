@@ -4,7 +4,7 @@ from pathlib import Path
 from clearml import Task
 from ultralytics import YOLO
 
-ASSETS_PATH = Path("./assets")
+ASSETS_PATH = Path("../../assets")
 DATASET_NAME = "rawped"
 TRAIN_NAME = "rawped"
 MODEL_PATH = "yolo11n.pt"

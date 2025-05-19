@@ -116,14 +116,14 @@ was annotated as multiple railways.
     \centering
     \begin{subfigure}[b]{0.25\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/wrong-annotating.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/wrong-annotating.png}
         \caption{Wrong annotation}
         \label{fig:wrong-ann}
     \end{subfigure}
     \hspace{1cm}
     \begin{subfigure}[b]{0.25\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/wrong-annotating2.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/wrong-annotating2.png}
         \caption{Another wrong annotation}
         \label{fig:wrong-ann2}
     \end{subfigure}
@@ -146,14 +146,14 @@ This resulted in necessity of creating own dataset with better control over imag
   \centering
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/confusion-matrix-own.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/confusion-matrix-own.png}
       \caption{Custom dataset}
       \label{fig:own-conf-mat}
   \end{subfigure}
   \hfill
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/confusion-matrix-external.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/confusion-matrix-external.png}
       \caption{External dataset}
       \label{fig:ext-conf-mat}
   \end{subfigure}
@@ -165,14 +165,14 @@ This resulted in necessity of creating own dataset with better control over imag
   \centering
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/plots-own.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/plots-own.png}
       \caption{Custom dataset}
       \label{fig:own-metrics}
   \end{subfigure}
   \hfill
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/plots-external.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/plots-external.png}
       \caption{External dataset}
       \label{fig:ext-metrics}
   \end{subfigure}
@@ -227,7 +227,7 @@ This effectively resets training progress every time.
 
 \begin{figure}
 \centering
-\includegraphics[width=0.5\textwidth]{./assets/segmentation/ragged_seg_loss.png}
+\includegraphics[width=0.5\textwidth]{../../assets/documentation/segmentation/ragged_seg_loss.png}
 \caption{Segmentation loss when restarting training}
 \label{fig: ragged}
 \end{figure}
@@ -249,14 +249,14 @@ To address this, we could collect test images from entirely different locations 
     \centering
     \begin{subfigure}[b]{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/confusion_matrix.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/mine/confusion_matrix.png}
         \caption{Confusion matrix for model based on custom datasets}
         \label{fig:cm-mine}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/confusion_matrix.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/external/confusion_matrix.png}
         \caption{Confusion matrix for model based on external dataset}
         \label{fig:cm-external}
     \end{subfigure}
@@ -268,14 +268,14 @@ To address this, we could collect test images from entirely different locations 
     \centering
     \begin{subfigure}[b]{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/MaskP_curve.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/mine/MaskP_curve.png}
         \caption{My dataset}
         \label{fig:p-mine}
     \end{subfigure}
     \vspace{0.5cm}
     \begin{subfigure}[b]{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/MaskP_curve.png}
+        \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/external/MaskP_curve.png}
         \caption{External dataset}
         \label{fig:p-external}
     \end{subfigure}
@@ -287,14 +287,14 @@ To address this, we could collect test images from entirely different locations 
   \centering
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/mine/MaskR_curve.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/mine/MaskR_curve.png}
       \caption{My dataset}
       \label{fig:r-mine}
   \end{subfigure}
   \vspace{0.5cm}
   \begin{subfigure}[b]{0.45\textwidth}
       \centering
-      \includegraphics[width=\textwidth]{./assets/segmentation/test_validation/external/MaskR_curve.png}
+      \includegraphics[width=\textwidth]{../../assets/documentation/segmentation/test_validation/external/MaskR_curve.png}
       \caption{External dataset}
       \label{fig:r-external}
   \end{subfigure}
@@ -327,9 +327,9 @@ from commons import create_results_folder
 from ultralytics import YOLO
 
 DATASET_NAME = "rail2-nltco"
-DATA_PATH = Path(f"./assets/datasets/{DATASET_NAME}/data.yaml")
-TRAINING_PATH = Path("./assets/training")
-TRAINED_MODEL_PATH = Path("./assets/models/best.pt")
+DATA_PATH = Path(f"../../assets/documentation/datasets/{DATASET_NAME}/data.yaml")
+TRAINING_PATH = Path("../../assets/documentation/training")
+TRAINED_MODEL_PATH = Path("../../assets/documentation/models/best.pt")
 \end{lstlisting}
 
 \lstinline{Task.init} creates a new reproducible Task. 
@@ -387,7 +387,7 @@ from pathlib import Path
 from clearml import Task
 from ultralytics import YOLO
 
-ASSETS_PATH = Path("./assets")
+ASSETS_PATH = Path("../../assets/documentation")
 DATASET_NAME = "rawped"
 TRAIN_NAME = "rawped"
 MODEL_PATH = "yolo11n.pt"
@@ -456,7 +456,7 @@ second_model_path = Path(args.second_model)
 first_model = YOLO(first_model_path)
 second_model = YOLO(second_model_path)
 
-project_path = Path("./assets/validation_runs")
+project_path = Path("../../assets/documentation/validation_runs")
 first_model.val(
     data=args.data,
     name=first_model_path.name,
