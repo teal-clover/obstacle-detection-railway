@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+
+% Margins
+\topmargin=-0.45in
+\evensidemargin=0in
+\oddsidemargin=0in
+\textwidth=6.5in
+\textheight=9.0in
+\headsep=0.25in
+
+\title{ Computer vision system for object detection }
+\author{ Ivan Nikolaiesku }
+\date{\today}
+
+\begin{document}
+\maketitle
+\pagebreak
+
+% Optional TOC
+\tableofcontents
+\pagebreak
+
+%--Paper--
+
+\section{Analysis of the current state of the field}
+
+\subsection{A Lightweight Framework for Obstacle Detection in
+the Railway Image Based on Fast Region Proposal
+and Improved YOLO-Tiny Network}
+
+Authors implemented a pipeline composed of 3 modules. 
+One in order to detect coarse regions that may contain an obstacle (as a person). 
+Another is a deep learning model based on YOLOv4-tiny, with customization of the backbone.
+And the final one is postprocessing stage that uses different methods to improve predicted boxes \cite{guan}.
+
+Authors managed to improve the speed of the model, specifically on CPU devices, with increase of time on GPU devices.
+Depending on input image size authors also managed to improve specific detection metrics for specific input size.
+For example in case of input size of 416 proposed framework in comparison with YOLOv4-tiny 
+showed improvement of of mAP from 52.5 to 68.3. 
+While AP\textsubscript{L} defined by authors as secondary, showed decrease from 55.8 to 52.3.
+Which means the framework provided by authors perform worse for detection of large objects.
+After all the regions have been detected they are fused together in postprocessing part. 
+
+\pagebreak
+\section{Implementation}
+
+Reccurent problem in research papers is identification of smaller potential objects.
+One way of mitigating this problem is by cutting region of interest where obstacles can
+be located.
+
+For example YOLOv11n, the small variant of YOLO algorithm showed to be good at working with larger objects,
+while strugling with smaller ones (placed at larger distances). 
+Cropping the input image showed to increase detection confidence and accuracy.
+
+\begin{figure}
+    
+\end{figure}
+
+%--/Paper--
+\bibliographystyle{unsrt}
+\bibliography{bib}
+\end{document}

@@ -1,4 +1,4 @@
-import os
+import datetime
 from pathlib import Path
 
 from clearml import Task
@@ -13,9 +13,11 @@ DATA_PATH = ASSETS_PATH / "datasets" / DATASET_NAME / "data.yml"
 TRAINING_PATH = ASSETS_PATH / "training"
 
 # Load Models
-task = Task.init(project_name="Object Detection")
 
-model_variant = "yolo11n"
+t = datetime.datetime.now()
+task = Task.init(project_name="Object Detection", task_name=t.strftime("%H/%m/%d/%Y"))
+
+model_variant = "yolo11s"
 
 task.set_parameter("model_variant", model_variant)
 
