@@ -309,11 +309,104 @@ And another is that many training and testing images come from similar locations
 To address this, we could collect test images from entirely different locations to better evaluate the model's 
   performance.
 
+\pagebreak
+
+\section{Obstacle detection}\label{obstacle-detection}
+
+\subsection{Dataset description}
+[[
+Describe dataset created on roboflow;
+how it was extended;
+the original one
+]]
+
+https://universe.roboflow.com/object-detection-kiubu/railway-obstacles-hdzkw/dataset/1
+https://universe.roboflow.com/rail-obstacle-detection/rail-track-v2/dataset/3
+
+The dataset was created by combining two existing dataset from same platform, that had permisive licenses. 
+Both datasets required tweaking annotated bounding boxes. 
+They either had inconsistent bounding boxes, too big or too small for the obstacle.
+Or a lot of objects were not annotated at all.
+Both datasets had overlapping labels. 
+From what is worth noting second dataset had problem with object labeled as "Natural disaster",
+they had images of flooded rails, rails with land slide on them.
+Because they have not that much in common to be generalized, this labels were deleted.
+
+Same augmentation settings were applied as for segmentation task:
+
+\begin{itemize}
+\item
+  Rotation: Between -15° and +15°
+\item
+  Brightness: Between -10\% and +10\%
+\item
+  Noise: Up to 1.81\% of pixels
+\end{itemize}
+
+\subsection{Metrics}
+
+How you can see from the confusion matrix (fig. \ref{fig:od-matrix}) there is big number of false negative and false positives.
+Looking at labels and predictions of validation set we can see that the problem seem to originate in detection of 
+large groups of people or people at larger distances.
+So being more consistent with annotations can potentially improve this situation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.4\textwidth]{../../assets/documentation/obstacle_detection/experiment2/confusion_matrix.png}
+  \caption{Obstacle detection confusion matrix.}
+  \label{fig:od-matrix}
+\end{figure}
+
+How we can see precision (fig. \ref{fig:od-p-r}) is the highest for "Human" class while recall is for "Animal".
+Meaning that when an object is labeled as "Human", that object detected was actually human and not an animal or a rock.
+Recall, on other hand, shows how often the object has not been detected, meaning how often "Human" is classified as "Animal" or "Rock" or ignored as being background. 
+
+\begin{figure}[htbp]
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../../assets/documentation/obstacle_detection/experiment2/P_curve.png}
+    \label{fig:od-precision}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../../assets/documentation/obstacle_detection/experiment2/R_curve.png}
+    \label{fig:od-recall}
+  \end{subfigure}
+  \caption{Precision and recall depending on confidence.}
+  \label{fig:od-p-r}
+\end{figure}
+
+\begin{figure}[htbp]
+
+\end{figure}
+
+% \subsection{Comparison fine tuned model with original YOLO performance}
+
+
+\pagebreak
+
+\subsection{Detecting danger zone}
+
+As method of detecting if object is in danger zone a simple algorithm is use.
+Firstly two models are being applied to the image.
+As result bounding boxes and segmentation masks are obtained.
+This are being later drawn using OpenCV.
+Then the intersection between the line that goes from left to right side of the image,
+on which bottom line of the box lays, is used to find intersection between polygon mask of the itself.
+As result two points are expected to be obtained.
+Segment that is represented by those two points will be used as reference for calculating the danger.
+If line is at the distance that is smaller that the width of the rail, then it's presumed to be dangerous,
+otherwise it's safe.
+
+The actual code of the jupyter notebook can be found here:
+
+\url{https://colab.research.google.com/drive/1jDVIwcygXoFBNjFyyFlv2Y_ADFV6twZh}
+
 \subsection{Code description}\label{code-description}
 
 \subsubsection{Railway detection}
 
-Importing code all the libraries and setting up the necessary constants
+Importing code all the libraries and setting up the necessary constant
 variables. Using pathlib allows code to be executable on all systems.
 The script is being located at \lstinline|base/railway_detection/train.py|
 
@@ -327,7 +420,9 @@ from commons import create_results_folder
 from ultralytics import YOLO
 
 DATASET_NAME = "rail2-nltco"
-DATA_PATH = Path(f"../../assets/documentation/datasets/{DATASET_NAME}/data.yaml")
+DATA_PATH = Path(
+  f"../../assets/documentation/datasets/{DATASET_NAME}/data.yaml"
+)
 TRAINING_PATH = Path("../../assets/documentation/training")
 TRAINED_MODEL_PATH = Path("../../assets/documentation/models/best.pt")
 \end{lstlisting}
