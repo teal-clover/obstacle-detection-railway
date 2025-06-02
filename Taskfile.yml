@@ -65,3 +65,8 @@ tasks:
       - mkdir -p assets/object_detection
       - mkdir -p assets/object_detection/datasets
       - roboflow download -f yolov11 -l ./assets/object_detection/datasets/railway-obstacles-hdzkw https://universe.roboflow.com/object-detection-kiubu/railway-obstacles-hdzkw/dataset/1
+
+  benchmark:
+    dir: './base/scripts/benchmark'
+    cmds:
+      - python3 benchmark_model.py {{.CLI_ARGS}}

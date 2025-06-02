@@ -19,4 +19,4 @@ rawped_dataset/
 *.toc
 .xdp-*
 supplementary.md
-.latex_tmp/
+latex_files/
