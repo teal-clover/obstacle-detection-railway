@@ -31,8 +31,8 @@ model_obs = ultra.YOLO(obstacle_path)
 
 
 # %%
-img = cv2.imread(image_path, flags=cv2.IMREAD_COLOR_RGB)  # can contain a list of images
-rails = model_seg(img)[0]  # that's why index 0
+img: np.ndarray = cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB)  
+rails = model_seg(img)[0]  # can contain a list of images, that's why index 0
 obstacles = model_obs(img)[0]
 
 masks: list[np.ndarray] = []

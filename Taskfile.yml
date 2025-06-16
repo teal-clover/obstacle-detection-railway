@@ -70,3 +70,8 @@ tasks:
     dir: './base/scripts/benchmark'
     cmds:
       - python3 benchmark_model.py {{.CLI_ARGS}}
+  
+  test-framework:
+    dir: './base/framework'
+    cmds:
+      - python3 framework.py
