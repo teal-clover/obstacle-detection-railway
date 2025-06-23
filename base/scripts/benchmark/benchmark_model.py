@@ -1,10 +1,11 @@
 import argparse
 from pathlib import Path
 
-import numpy as np
-from ultralytics import YOLO
-import seaborn as sn
 import matplotlib.pyplot as plt
+import numpy as np
+import seaborn as sn
+from ultralytics import YOLO
+
 
 def plot_mc_curve(
     px: np.ndarray,
@@ -38,7 +39,13 @@ def plot_mc_curve(
         ax.plot(px, py.T, linewidth=1, color="grey")  # plot(confidence, metric)
 
     y = py.mean(0)
-    ax.plot(px, y, linewidth=3, color="blue", label=f"all classes {y.max():.2f} at {px[y.argmax()]:.3f}")
+    ax.plot(
+        px,
+        y,
+        linewidth=3,
+        color="blue",
+        label=f"all classes {y.max():.2f} at {px[y.argmax()]:.3f}",
+    )
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_xlim(0, 1)
@@ -50,6 +57,7 @@ def plot_mc_curve(
     # plt.close(fig)
     if on_plot:
         on_plot(save_dir)
+
 
 parser = argparse.ArgumentParser(
     prog="Script Compare Models",
@@ -76,19 +84,19 @@ result = model.val(
     name=name,
     project=project_path.resolve(),
     split=args.split,
-    conf=0.25
+    conf=0.25,
     # plots=False
 )
 labels: list[str] = list(result.names.values())
 labels.append("background")
 heatmap = sn.heatmap(
-    result.confusion_matrix.matrix, 
-    annot=True, 
-    annot_kws={"size": 20}, 
-    xticklabels=labels, 
-    yticklabels=labels, 
-    cmap="crest", 
-    fmt=".2f", 
+    result.confusion_matrix.matrix,
+    annot=True,
+    annot_kws={"size": 20},
+    xticklabels=labels,
+    yticklabels=labels,
+    cmap="crest",
+    fmt=".2f",
 )
 heatmap.set(xlabel="True", ylabel="Predicted")
 plt.show()

@@ -25,53 +25,14 @@ tasks:
     cmds:
       - python3 train.py
 
-  setup-data-seg:
+  convert:onnx:
+    dir: './assets/models'
     cmds:
-      - roboflow download -f yolov11 -l ./base/railway_detection/assets/railway-seg-q8dug https://universe.roboflow.com/roboflow-mlnr8/railway-seg-q8dug/dataset/4
+      - yolo export model=obs-custom.pt format=onnx
+      - yolo export model=seg-custom.pt format=onnx
 
-  setup-data-obj:
+  convert:engine:
+    dir: './assets/models'
     cmds:
-      - roboflow download -f yolov11 -l ./base/object_detection/assets/rail2-nltco-dataset https://universe.roboflow.com/rail-obstacle-detection/rail-track-v2/dataset/3
-
-  install-requirements:
-    cmds:
-      - pip3 --no-cache-dir install -r requirements.txt 
-    
-  compile-tex:
-    cmds:
-      - pdflatex ./documentation/thesis.tex -output-directory ./documentation
-    
-  generate-plots:
-    dir: './documentation/visualization'
-    cmds:
-      - python3 generate_plots.py
-
-  compare-models:
-    dir: './base/scripts'
-    cmds:
-      - python3 compare_models.py -m1 ./assets/models/smaller.pt -m2 ./assets/models/bigger.pt --data /home/charcoal/Projects/Thesis/detection/base/railway_detection/assets/railway-seg-q8dug/data.yaml
-  
-  download-doc-images:
-    dir: './documentation'
-    cmds:
-      - mkdir -p assets
-      - gdown --fuzzy https://drive.google.com/file/d/1T6mZHNcVltnTSzdMGe4FPR4ND4njszI_/view?usp=sharing
-      - unzip segmentation -d assets
-      - rm segmentation.zip
-  
-  setup-datasets:
-    cmds:
-      - mkdir -p assets
-      - mkdir -p assets/object_detection
-      - mkdir -p assets/object_detection/datasets
-      - roboflow download -f yolov11 -l ./assets/object_detection/datasets/railway-obstacles-hdzkw https://universe.roboflow.com/object-detection-kiubu/railway-obstacles-hdzkw/dataset/1
-
-  benchmark:
-    dir: './base/scripts/benchmark'
-    cmds:
-      - python3 benchmark_model.py {{.CLI_ARGS}}
-  
-  test-framework:
-    dir: './base/framework'
-    cmds:
-      - python3 framework.py
+      - yolo export model=obs-custom.pt format=engine
+      - yolo export model=seg-custom.pt format=engine
