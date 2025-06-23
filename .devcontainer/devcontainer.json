@@ -15,14 +15,11 @@
 	// Configure tool-specific properties.
 	"customizations": {
 		"vscode": {
-			"extensions": ["ms-python.python", "ms-toolsai.jupyter", "james-yu.latex-workshop"]
+			"extensions": ["ms-python.python", "ms-toolsai.jupyter", "james-yu.latex-workshop", "gitlab.gitlab-workflow"]
 		}
 	},
 
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
 	"remoteUser": "root", // problem when other than root
-	"mounts": [
-		"source=${localEnv:HOME}${localEnv:USERPROFILE}/.ssh,target=/home/root/.ssh,readonly,type=bind"
-	],
 	"postCreateCommand": "./.devcontainer/post_create.sh"
 }
