@@ -20,5 +20,6 @@ rawped_dataset/
 .xdp-*
 supplementary.md
 latex_files/
-test-video.avi
+test-video*
 logging/
+errors/

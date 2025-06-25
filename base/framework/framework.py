@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 import cv2
 import numpy as np
@@ -25,6 +26,7 @@ folder_name = (
     + str(dt.microsecond)
 )
 
+
 def log(image: npt.NDArray, name: str, path: Path = Path("./logging")) -> None:
     folder_path = path / folder_name
     if not path.exists():
@@ -35,11 +37,11 @@ def log(image: npt.NDArray, name: str, path: Path = Path("./logging")) -> None:
     file_path = folder_path / (name + ".png")
     while file_path.exists():
         file_path = folder_path / (name + str(i) + ".png")
-        i+=1
+        i += 1
     else:
         cv2.imwrite(str(file_path), cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
 
-    
+
 class Distance:
     def __init__(
         self,
@@ -60,9 +62,7 @@ class Distance:
             self.rail_point1 = rail_point2
             self.rail_point2 = rail_point1
         self.rail_width = sh.distance(sh.Point(rail_point1), sh.Point(rail_point2))
-        print(self.distance / self.rail_width)
         self.is_danger = self.distance / self.rail_width < ration
-        print(self.is_danger)
 
     def __get__(self) -> float:
         return self.distance
@@ -114,20 +114,26 @@ def detect_obstacles(model: YOLO, img: npt.NDArray) -> npt.NDArray[np.float32]:
     return np.array([])
 
 
-def detect_railway(model: YOLO, img: npt.NDArray) -> list[npt.NDArray]:
+def detect_railway(model: YOLO, img: npt.NDArray, merge: bool = True) -> list[npt.NDArray]:
     """
     Detects railway area. Returns a list of points that represents polygon area of railway.
     """
     detection = model.predict(img)[0]
     detection = detection.cpu()
-    if detection.masks:
-        if detection.masks.xy:
-            return detection.masks.xy
-    return []
+    if not (detection.masks and detection.masks.xy):
+        return []
+    masks = detection.masks.xy
+    if merge:
+        length = len(masks)
+        masks = merge_masks(masks)
+        while length > len(masks):
+            length = len(masks)
+            masks = merge_masks(masks)
+    return masks
 
 
 def draw_masks_and_boxes(
-    masks: list[npt.NDArray], boxes: npt.NDArray, image: npt.NDArray
+    masks: list[npt.NDArray[np.int32]], boxes: npt.NDArray, image: npt.NDArray[np.int32]
 ) -> npt.NDArray:
     height, width = image.shape[:2]
     thickness = int((height + width) / (2 * 150))
@@ -136,18 +142,23 @@ def draw_masks_and_boxes(
     overlay = img.copy()
     alpha = 0.4
     for mask in masks:
-        mask = np.expand_dims(
-            mask.astype(np.int32), axis=0
-        )  # expects list of polygons, it seems
-        cv2.fillPoly(overlay, mask, color=(0, 255, 255))
+        mask = [
+            mask.astype(np.int32)
+        ]  # expects list of polygons # at some point transforms to the wrong type
+        cv2.fillPoly(
+            overlay,
+            mask,
+            color=(0, 255, 255),
+            lineType=cv2.LINE_8,
+            shift=0,
+            offset=[0, 0],
+        )
         # https://docs.opencv.org/3.4/d5/dc4/tutorial_adding_images.html
         cv2.addWeighted(overlay, alpha, img, 1 - alpha, 0, img)
         cv2.polylines(
             img, mask, color=(0, 150, 150), thickness=thickness, isClosed=True
         )
-        log(cv2.polylines(
-            image.copy(), mask, color=(0, 150, 150), thickness=thickness, isClosed=True
-        ), "mask")
+        
     for box in boxes:
         box = box.astype(np.int32)
         cv2.rectangle(img, box[:2], box[2:], color=(150, 0, 150), thickness=thickness)
@@ -239,17 +250,37 @@ def calculate_distance(
     return find_closest_points(bottom_box_points, intersection)
 
 
-def merge_masks(
-    masks: list[npt.NDArray]
-) -> list[npt.NDArray]:
-    from itertools import pairwise
-    result_masks: list[npt.NDArray] = []
-    for mask1, mask2 in pairwise(masks):
-        poly1 = sh.Polygon(mask1)
-        poly2 = sh.Polygon(mask2)
-        intersection = sh.intersection(poly1, poly2)
-        if intersection.area > (poly1.area/2) or intersection.area > (poly2.area/2):
-            return sh.union(poly1, poly2)
+def merge_masks(masks: list[npt.NDArray[np.int32]]) -> list[npt.NDArray]:
+    result_masks: list[npt.NDArray[np.int32]] = []
+    i = j = 0
+    while i < len(masks):
+        while j < len(masks):
+            if i == j:
+                j += 1
+                continue
+            poly1 = sh.Polygon(masks[i])
+            poly2 = sh.Polygon(masks[j])
+            intersection = sh.intersection(poly1, poly2).convex_hull
+            if intersection.area > (poly1.area / 2) or intersection.area > (
+                poly2.area / 2
+            ):
+                union_polygon: sh.Polygon = cast(sh.Polygon, sh.union(poly1, poly2).convex_hull)
+                union_coords = np.array(union_polygon.exterior.coords, dtype=np.int32)
+                result_masks.append(union_coords[:-2])
+                if i < j:
+                    masks.pop(j)
+                    masks.pop(i)
+                elif j < i:
+                    masks.pop(i)
+                    masks.pop(j)
+                    i -= 1
+                else:
+                    masks.pop(i)
+                j = 0
+                continue
+            j += 1
+        i += 1
+    return masks + result_masks
 
 
 def process(
@@ -260,7 +291,9 @@ def process(
     boxes = detect_obstacles(obstacle_model, image)
     masks = detect_railway(segmentation_model, image)
     for i in range(len(masks)):
-        masks[i] = cv2.approxPolyDP(masks[i], 0.01* cv2.arcLength(masks[i], closed=True), True)
+        masks[i] = cv2.approxPolyDP(
+            masks[i], 0.01 * cv2.arcLength(masks[i], closed=True), True
+        )
         masks[i] = masks[i].squeeze()
     distances: list[Distance] = []
     for box in boxes:
@@ -271,7 +304,6 @@ def process(
     for distance in distances:
         img = distance.draw_distance(img)
     if any(distances):
-        print("Danger!")
         img = draw_safety(img)
     return img
 
@@ -280,7 +312,7 @@ if __name__ == "__main__":
     assets_path = Path("../../assets/")
     seg_path = assets_path / "models/seg-custom.pt"
     obstacle_path = assets_path / "models/obs-custom.pt"
-    image_path = assets_path / "images" / "suceava" / "ezgif-frame-010.png"
+    image_path = assets_path / "images" / "error.png"
     segmentation_model = YOLO(seg_path.resolve())
     obstacle_model = YOLO(obstacle_path.resolve())
     image = np.array(cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB))
