@@ -1,3 +1,4 @@
+import itertools
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -48,7 +49,7 @@ class Distance:
         box_point: npt.NDArray[np.float32],
         rail_point1: npt.NDArray[np.float32],
         rail_point2: npt.NDArray[np.float32],
-        ration: float = 1,
+        ratio: float = 1,
     ):
         self.box_point = box_point
         distance1 = sh.distance(sh.Point(box_point), sh.Point(rail_point1))
@@ -62,7 +63,8 @@ class Distance:
             self.rail_point1 = rail_point2
             self.rail_point2 = rail_point1
         self.rail_width = sh.distance(sh.Point(rail_point1), sh.Point(rail_point2))
-        self.is_danger = self.distance / self.rail_width < ration
+        print(self.distance, self.rail_width, self.distance / self.rail_width < ratio)
+        self.is_danger = self.distance / self.rail_width < ratio
 
     def __get__(self) -> float:
         return self.distance
@@ -114,7 +116,9 @@ def detect_obstacles(model: YOLO, img: npt.NDArray) -> npt.NDArray[np.float32]:
     return np.array([])
 
 
-def detect_railway(model: YOLO, img: npt.NDArray, merge: bool = True) -> list[npt.NDArray]:
+def detect_railway(
+    model: YOLO, img: npt.NDArray, merge: bool = True
+) -> list[npt.NDArray]:
     """
     Detects railway area. Returns a list of points that represents polygon area of railway.
     """
@@ -158,11 +162,42 @@ def draw_masks_and_boxes(
         cv2.polylines(
             img, mask, color=(0, 150, 150), thickness=thickness, isClosed=True
         )
-        
+
     for box in boxes:
         box = box.astype(np.int32)
         cv2.rectangle(img, box[:2], box[2:], color=(150, 0, 150), thickness=thickness)
     return img
+
+
+def estimate_distance(
+    mask: npt.NDArray, box_bottom_y: int, rail_gauge: float = 1.435, split: int = 10
+) -> float:
+    """
+    Estimates distance in m based on rail width.
+    """
+    min_y = mask[:, 1].min()
+    max_y = mask[:, 1].max()
+    min_x = mask[:, 0].min()
+    max_x = mask[:, 0].max()
+    poly = sh.Polygon(mask)
+    distances = []
+    breakpoint()
+    for y1, y2 in itertools.pairwise(np.linspace(max_y, min_y, split)):
+        line = sh.LineString([[min_x, box_bottom_y], [max_x, box_bottom_y]])
+        intersection = sh.intersection(poly, line)
+        bounds = intersection.bounds
+        point1 = sh.Point(bounds[0], bounds[1])
+        point2 = sh.Point(bounds[2], bounds[3])
+        width = sh.distance(point1, point2)
+        pixel_meter_ratio = rail_gauge / width
+        if box_bottom_y > y2:
+            distances.append((y1-box_bottom_y) * pixel_meter_ratio)
+            break
+        distances.append((y1-y2)*pixel_meter_ratio)
+    # else:
+    #     assert "Obstacle is higher or lower than detected rail!"
+
+    return sum(distances)
 
 
 def draw_safety(
@@ -237,7 +272,7 @@ def find_closest_points(
 
 def calculate_distance(
     mask: npt.NDArray, box: npt.NDArray[np.int_], image_width: int
-) -> Distance:
+) -> tuple[Distance, float]:
     min_x, min_y, max_x, max_y = box
 
     bottom_box_points = [sh.Point([min_x, max_y]), sh.Point([max_x, max_y])]
@@ -247,7 +282,9 @@ def calculate_distance(
 
     intersection = bottom_box_line.intersection(polygon)
 
-    return find_closest_points(bottom_box_points, intersection)
+    return find_closest_points(bottom_box_points, intersection), estimate_distance(
+        mask, max_y
+    )
 
 
 def merge_masks(masks: list[npt.NDArray[np.int32]]) -> list[npt.NDArray]:
@@ -264,7 +301,9 @@ def merge_masks(masks: list[npt.NDArray[np.int32]]) -> list[npt.NDArray]:
             if intersection.area > (poly1.area / 2) or intersection.area > (
                 poly2.area / 2
             ):
-                union_polygon: sh.Polygon = cast(sh.Polygon, sh.union(poly1, poly2).convex_hull)
+                union_polygon: sh.Polygon = cast(
+                    sh.Polygon, sh.union(poly1, poly2).convex_hull
+                )
                 union_coords = np.array(union_polygon.exterior.coords, dtype=np.int32)
                 result_masks.append(union_coords[:-2])
                 if i < j:
@@ -295,16 +334,17 @@ def process(
             masks[i], 0.01 * cv2.arcLength(masks[i], closed=True), True
         )
         masks[i] = masks[i].squeeze()
-    distances: list[Distance] = []
+    distances: list[tuple[Distance, float]] = []
     for box in boxes:
         for mask in masks:
             distances.append(calculate_distance(mask, box, image.shape[1]))
 
     img = draw_masks_and_boxes(masks, np.array(boxes), image)
     for distance in distances:
-        img = distance.draw_distance(img)
-    if any(distances):
+        img = distance[0].draw_distance(img)
+    if any(distance[0] for distance in distances):
         img = draw_safety(img)
+    print([distance[1] for distance in distances])
     return img
 
 

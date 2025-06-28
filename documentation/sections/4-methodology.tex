@@ -1,0 +1,202 @@
+\section{Methodology}
+
+Because how was mentioned before, existing datasets have licenses that allow mainly for academic puposes, custom datasets were collected.
+
+\subsection{Datasets}
+
+Roboflow was used to create and edit datasets. 
+This platform allows development and sharing of datasets, it even supports training and deployment of own models.
+In order to create a dataset it is necessary to upload the to the platform.
+This is possile to be done either directly by uploading images, or by forking the dataset and later merging them.
+This is similar to GitHub's functionality, where you can search for available repositories and fork them so you can make changes on your own copy of that repository.
+Roboflow have significant number of supported functions.
+Among those are deleting and renaming labels, this is a way of merging two different labels, it was used in obstacle detection dataset, where multiple labels for animals existed, with no actual difference between contents of those labels.
+Meaning any of those label could have been containing any species of animal of any size.
+Deployment functionality isn't that important because models for this project are expected to work on edge devices, like Jetson Kit, without connection to internet doing time dependent tasks.
+But even in that case it allows easy way of testing model at the moment the page of dataset was opened, alongside with seeing metrics such as recall, precision and mAP (represents area between recall-precision curve).
+Platform supports different models for training, depending on size and training speed.
+Training spends platform's credits.
+The platform comes in form of two web applications, first is Universe that allows to post datasets and work with them in similar fashion to GitHub.
+Datasets can be forked or cloned. After those actions the App side of platform is opened.
+Here all personal projects can be accessed, and here different datasets can be merged together.
+While merging allows to combine two datasets easily, the problem of dealing with inconsistent labels still remains.
+But this platform provides solutions for such problems, too.
+Dataset labels can be easily edited in settings. Here labels can be added, renamed of removed.
+Function that was extensively used for creating custom obstacle detection dataset from two datasets found in Universe section of the platform.
+
+A random combination of each augmentation transformations is applied to each image, generating 3 images for each sample. In total amounting to 16710 images for training set of external dataset for segmentation.
+External segmentation dataset had a lot of imperfections, for example often few different rails were annotated as being a single object.
+From two railways only one was annotated. And in some cases single rail was annotated as multiple railways.
+Also I noticed that in external dataset were too noisy and had too much rotation applied to them, which did not align with settings specified on Roboflow platform.
+This means author used images that already were augmented and further applied augmentation to them, which result in dataset not very close to the real life scenarios.
+This resulted in necessity of creating own dataset with better control over images used for annotation.
+
+Images for custom segmentation dataset \cite{customSeg} were fund on Universe section of Roboflow.\cite{externalSeg}
+At the time of running experiments there were 200 annotated images in the dataset.
+Augmentation functionality was used, in order to increase this amount.
+All images of custom dataset were scaled to size 640x640.
+Model was trained for 10 hours, which resulted in 300 epochs.
+
+\noindent Next augmentation settings were applied for each training sample of custom segmentation dataset:
+
+\begin{itemize}
+\item
+  Rotation: Between -15° and +15°
+\item
+  Brightness: Between -10\% and +10\%
+\item
+  Noise: Up to 1.81\% of pixels
+\end{itemize}
+
+Obstacle detection dataset has the same augmentation values for rotation and brightness but additional blur with value 2.5px and noise is set up to 0.1\%. 
+Custom obstacle detection dataset was created by combining two existing datasets\cite{externalObstacle,externalObstacle1} from Roboflow, that had permisive licenses. 
+Both datasets required tweaking annotated bounding boxes. 
+They either had inconsistent bounding boxes, too big or too small for the obstacle.
+Or a lot of objects were not annotated at all.
+Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans.
+Second dataset had problem with object labeled as "Natural disaster",
+they had images of flooded rails, rails with land slide on them.
+Because they have not that much in common to be generalized, this labels were deleted. 
+Images containing only those labels also were deleted.
+Also second external obstacle detection dataset\cite{externalObstacle1} contains a lot of apparently AI generated images of very low quality.
+Often barely recognizable as animals.
+The least recognizable images of such nature were deleted, but I'm considering completely removing such images in future work.
+A problem that both datasets have is different sizes of bounding boxes, sometimes it was too large or too small, which was addressed in custom dataset.
+
+\section{Details about training}\label{details}
+
+Before analyzing the performance of the model of custom dataset it's important to describe metrics used for that.
+In order to calculate all the necessary metrics it is necessary to find true/false positives, true/false negatives.
+For box/mask to be true positive prediction should pass certain threshold of IoU (intersection over union).
+How name suggests it's calculated by dividing area of intersection of ground truth boxes/masks and predicted boxes/masks by area of union of those boxes/masks.
+And even in that case in order for a box or mask to be taken in account it should pass certain confidence value, by default in YOLO it's set to 0.25.
+Then based on those values all relevant metrics are calculated.
+
+Two metrics were analyzed here.
+First is recall it represents the ability of the model to identify all instances of objects in the images.\cite{yolo-metrics} 
+Meaning it is proportion between true positives and number of all actual instances of the object.
+Second is precision that measures how many of of the detected objects were actually that type of object.\cite{yolo-metrics}
+In other words, proportion between true positives and all positives.
+
+Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each.
+This allowed for both models to be compared on single dataset, allowing more fair comparison between models.
+Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did.
+Model trained on external dataset had far better performance when tested on it.
+But when tested on another dataset it shows poorer performance.
+This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}).
+Those have been calculated with confidence of 0.05.
+For higher confidences, even like 0.25 the difference doesn't look that drastic.
+Both were calculated on test split of custom dataset.
+
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.4\textwidth]{../assets/documentation/segmentation/matrices-test.png}
+  \caption{Confusion matrices for model based on custom and external datasets: left and right respectively.}
+  \label{fig:matrices-test}
+\end{figure}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.25\textwidth]{../assets/documentation/obstacle_detection/matrix-obstacle-custom.png}
+  \caption{Confusion matrix for model trained on custom dataset.}
+  \label{fig:matrix-od}
+\end{figure}
+
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/metrics-seg.png}
+  \caption{Metrics for segmentation: left - model based on custom dataset, right - model based on external dataset.}
+  \label{fig:seg-metrics}
+\end{figure}
+
+Only after training the models I found out that by default YOLO applies own augmentation to the dataset, 
+so models for segmentation were trained with aditional augmentation which was not intended.
+Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
+
+Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours), 
+I tried continuing from the finished model checkpoint. 
+However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart. 
+This effectively resets training progress every time.
+So there is no built in way to continue finished training.
+But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
+
+When it came to obstacle detection, at the start I tried to train a model using existing dataset\cite{externalObstacle}.
+But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one).
+Both models were compared on test sample from custom dataset. 
+While no identical image was used in train, validation and test samples; some of
+locations were very similar which might have given unfair advantage to
+model trained on custom dataset.
+To address this, we could collect test images from entirely different locations to better evaluate the model's 
+  performance.
+Another problem is small number of images available in test sample.
+Collecting and annotating more images containing rails will help create more realistic confusion matrices.
+Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. 
+The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
+
+While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious.
+Trained model has a problem with detecting obstacles (Fig. \ref{fig:matrix-od}) and specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}).
+If we look at batches (Fig. \ref{fig:batch}) it is clearly seen that model struggles the most with partially visible humans, especially at long distances.
+This means when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by precision (Fig. \ref{fig:od-metrics}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/metrics-od.png}
+  \caption{Metrics for obstacle detection: left - model based on custom dataset, right - model based on external dataset.}
+  \label{fig:od-metrics}
+\end{figure}
+
+Majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all.
+Which reflects positively on precision and recall of the model (Fig. \ref{fig:od-metrics}).
+So model based on external dataset is not even capable at detecting such distant obstacles.
+Because both datasets contain different number of different classes obstacles it's not that easy to do validation only custom dataset.
+Writing custom validator that would support this feature would be really useful for such case.
+This may be one of tasks for future research.
+
+\begin{figure}[hb]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/obstacle_detection/batch.png}
+  \caption{Example of a testing batch: left - annotations, right - predictions.}
+  \label{fig:batch}
+\end{figure}
+
+Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model.
+For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum; 
+with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware).
+All of this required time of 5 days to be executed.
+Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{ultraHyper}
+Results of tuning are shown in next plot (Fig. \ref{fig:tune}).
+The best results are obtained at iteration 97 with fitness=0.3774.
+
+\noindent And the best values for hyperparameters are next:
+\begin{itemize}
+\item
+lr0: 0.00866
+\item
+lrf: 0.01043
+\item
+momentum: 0.83196
+\item
+weight\_decay: 0.0006
+\item
+warmup\_epochs: 3.71027
+\item
+warmup\_momentum: 0.63409
+\item
+box: 0.2
+\item
+cls: 0.50755
+\item
+dfl: 1.60365
+\end{itemize}
+
+This data may be later used to train a more robust obstacle detection model.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/tune_fitness.png}
+  \caption{Hyper parameter tuning fitness.}
+  \label{fig:tune}
+\end{figure}
+

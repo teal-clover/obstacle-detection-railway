@@ -1,0 +1,121 @@
+\section{Code description}
+
+As method of detecting if object is in danger zone a simple algorithm was written.
+Firstly two models are being applied to the image.
+As result bounding boxes and segmentation masks are obtained.
+This are being later drawn using OpenCV.
+Then the intersection between the line that goes from left to right side of the image,
+on which bottom line of the box lays, is used to find intersection between polygon mask.
+As result two points are expected to be obtained.
+Segment that is represented by those two points will be used as reference for calculating the danger.
+If line is at the distance that is smaller that the width of the rail, then it's presumed to be dangerous,
+otherwise it's safe.
+Example of this in work can be seen on next photo (Fig. \ref{fig:frame}) where green represent distance from rails to obstacle
+and red line width of the rail at the point near which the obstacle is the closest. 
+At the top right corner of the image output of the code is show.
+For each obstacle firstly the distance to obstacles is being printed and then boolean value that respond to question if this distance is smaller than width of rail.
+
+\begin{figure}[hb]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/single_frame.png}
+  \caption{Example of processing single frame.\cite{wikiRailImage, womanImage}}
+  \label{fig:frame}
+\end{figure}
+
+\begin{lstlisting}[basicstyle=\scriptsize]
+image = cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB)
+segmentation_model = YOLO(seg_path.resolve())
+obstacle_model = YOLO(obstacle_path.resolve())
+
+boxes = detect_obstacles(obstacle_model, image)
+masks = detect_railway(segmentation_model, image)
+
+distances: list[Distance] = []
+for box in boxes:
+    for mask in masks:
+        distances.append(calculate_distance(mask, box, image.shape[1]))
+
+img = draw_masks_and_boxes(masks, np.array(boxes), image)
+for distance in distances:
+    img = distance.draw_distance(img)
+if any(distances):
+    print("Danger!")
+    img = draw_safety(img)
+plt.imshow(img)
+plt.show()
+\end{lstlisting}
+
+Method \_\_bool\_\_ is reloaded for Distance class, so it will return True if fraction representing the proportion between distance to rail and width of rail.
+If this value is less than 1 then the "Danger!" message is shown. 
+
+To train models ultralytics provides class YOLO that allows easy way of training using .train() method. 
+Data is path do dataset.
+Name is the name of folder where training session information will be saved.
+Batch accepts different values, if it's a float then number of images in a batch will be calculated based on percentage of memory those images will take.
+Epoch set for how many epochs the training will be executing.
+Freeze allows to store part of parameters of pretrained model when fine-tuning it for different task, which allows to have better speed of training and higher generalizability.
+Save period allows to set how often plots are saved, for example in next code it is set to save plots after each 10 epochs.
+Hyperparameter tuning is done with very similarly but with aditional iterations parameter for number of iterations and space parameter for defining searching space (which hyper parameters to tune).
+
+\begin{lstlisting}[basicstyle=\scriptsize]
+model = YOLO(f"yolo11n.pt")
+results = model.train(    
+    data=DATA_PATH.resolve(),
+    name=TRAIN_NAME,
+    batch=0.9,
+    epochs=300,
+    freeze=15,
+    save_period=10,
+)
+\end{lstlisting}
+
+To have constant access to information about training progress a library named ClearML was used. 
+Yolo has native support of it.
+Each epoch's relevant information is saved in online platform for project with specified name in separate task entry which is also specified in .init method.
+
+\begin{lstlisting}[basicstyle=\scriptsize]
+task = Task.init(project_name="Object Detection", task_name=t.strftime("%H/%m/%d/%Y"))
+model = YOLO(f"yolo11s.pt")
+args = dict(
+    data=DATA_PATH.resolve(),
+    name=TRAIN_NAME,
+    batch=0.9,
+    epochs=300,
+    freeze=15,
+    save_period=10,
+)
+task.connect(args)
+results = model.train(**args)
+\end{lstlisting}
+
+For convenience of comparing different models a script was added that executes validation. 
+It takes as comand line input, the path to trained model, path to dataset and output folder.
+All those are being sent as parameters to .val method.
+The default confusion matrix plot has poor readability so custom one is shown using seaborn and matplotlib library.
+Parameters are similar to previously mentioned ones.
+Aditional parameters were used such as project which specifies folder where all diff validation runs are saved and conf that specifies confidence.
+It's redundant because default confidence value, how was mentioned before, is 0.25.
+
+\begin{lstlisting}[basicstyle=\scriptsize]
+result = model.val(
+    data=args.data,
+    name=name,
+    project=project_path.resolve(),
+    split=args.split,
+    conf=0.25
+)
+labels: list[str] = list(result.names.values())
+labels.append("background")
+heatmap = sn.heatmap(
+    result.confusion_matrix.matrix, 
+    annot=True, 
+    annot_kws={"size": 20}, 
+    xticklabels=labels, 
+    yticklabels=labels, 
+    cmap="crest", 
+    fmt=".2f", 
+)
+heatmap.set(xlabel="True", ylabel="Predicted")
+plt.show()
+\end{lstlisting}
+

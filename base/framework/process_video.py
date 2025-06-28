@@ -34,7 +34,7 @@ while cap.isOpened():
     except Exception as exc:
         # cv2.imwrite(f"error{i}.png", cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
         cv2.imwrite(f"./errors/error{i}.png", frame)
-        i+=1
+        i += 1
         print(i)
         print("Error!")
         print("Error!")
