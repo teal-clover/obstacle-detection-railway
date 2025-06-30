@@ -1,22 +1,14 @@
 \section{Introduction}
-Railway accidents represent a big risk to human life or in case of inanimate objects such accidents can result in significant cost loss for repair or endanger passengers lives.
-Since 2010 till the end of Covid19 pandemic there was significant decrease of accidents that were happening on railway.
-The increase in number of such accidents could be attributed to increase of social activities at the end of the pandemic which increased the mobility of EU citizens.
+Railway accidents represent a big risk to human life or in case of inanimate objects such accidents can result in significant cost loss for repair or endanger passengers lives.Since 2010 till the end of Covid19 pandemic there was significant decrease of accidents that were happening on railway.The increase in number of such accidents could be attributed to increase of social activities at the end of the pandemic which increased the mobility of EU citizens.
+
 \begin{figure}[ht]
     \centering
     \includegraphics[width=0.5\textwidth]{../assets/documentation/1-intro/rail_accidents_years.png}
     \caption{Statistics of railway accidents in EU by years. \cite{eurostat}}
     \label{fig:eu-stat-years}
 \end{figure}
-Romania is in 4th place by number of such accidents, having 119 in 2023.
-Smaller number of accidents represent direct train collisions, in the same year amounting to 8 people injured. 
-Preceded by Germany, Poland, France and followed by Italy.
-Majority of such accidents are caused by "rolling stock in motion".
-Eurostat describes such accidens as ones in which a certain amount of people have been hit by an attached or deattached part of a train. \cite{euGlosRoll}
-What is interesting, is the fact that the definition considers people who had fallen out of the train, or hit by an object on the train as victims of such accidents.
-This is followed by accidents "level crossing" accidents.
-In this case eurostat defines as accidents that happen at crossing between the railway and any kind of road even footpaths.
-And involves a vehicle or a person that passes such road. \cite{euGlosLevel}
+
+Romania is in 4th place by number of such accidents, having 119 in 2023.Smaller number of accidents represent direct train collisions, in the same year amounting to 8 people injured. Preceded by Germany, Poland, France and followed by Italy.Majority of such accidents are caused by "rolling stock in motion".Eurostat describes such accidens as ones in which a certain amount of people have been hit by an attached or deattached part of a train. \cite{euGlosRoll}What is interesting, is the fact that the definition considers people who had fallen out of the train, or hit by an object on the train as victims of such accidents.This is followed by accidents "level crossing" accidents.In this case eurostat defines as accidents that happen at crossing between the railway and any kind of road even footpaths.And involves a vehicle or a person that passes such road. \cite{euGlosLevel}
 
 \begin{figure}[ht]
     \centering
@@ -25,37 +17,8 @@ And involves a vehicle or a person that passes such road. \cite{euGlosLevel}
     \label{fig:eu-stat-states}
 \end{figure}
 
-This resulted in necessity of investigating and implementing a system for detecting such obstacles.
-There exists some datasets for such tasks, like RailSem for semantic segmentation, RawPed for detecting pedestrians on railways.
-RailSem19 contains images from different sources with different licenses.
-All the actual images, refered as "intensity images" are under "CC-BY-NC 4.0" license.
-Metadata named "dense meta-data" that describes semantics of picture by providing a value for every pixel is licensed under "CC BY-NC-SA 4.0"
-Any other formats of representing semantics is registered at the Austrian Agency for Data Protection.
-So while not being completely proprietary it still contains parts that limits the use of this dataset.
-RawPed, on other side have license that allows the use of it for academic and non-comerical use.
-These two being of the highest quality and reoccurring among different papers.
-The problems with those dataset is their licensing that allows the use only for academic purposes.
-This project being developed with intention of later being used commercially by "Powertrace" company required so no such datasets be used for training.
+This resulted in necessity of investigating and implementing a system for detecting such obstacles. There exists some datasets for such tasks, like RailSem for semantic segmentation, RawPed for detecting pedestrians on railways. RailSem19 contains images from different sources with different licenses. All the actual images, refered as "intensity images" are under "CC-BY-NC 4.0" license. Metadata named "dense meta-data" that describes semantics of picture by providing a value for every pixel is licensed under "CC BY-NC-SA 4.0" Any other formats of representing semantics is registered at the Austrian Agency for Data Protection. So while not being completely proprietary it still contains parts that limits the use of this dataset. RawPed, on other side have license that allows the use of it for academic and non-comerical use. These two being of the highest quality and reoccurring among different papers. The problems with those dataset is their licensing that allows the use only for academic purposes. This project being developed with intention of later being used commercially by "Powertrace" company required so no such datasets be used for training.
 
-For assisting in future developments for solving such problem this paper proposes a library that consists of collection of functions and models that allow to identify objects near railway that represent potential obstacles, and calculating if it represents an actual obstacle, based on distance from object to the detected railways.
-It also contains function to estimate distance from camera to the obstacle.
-The object detection model detects three types of obstacles: animal, person and rock.
-Because the library includes people as a potentially detected class, it can assist in detecting and warning for people crossing the rail in unauthorized places.
-This allows to develop a system to alert train conductor when obstacle is detected.
-This helps to build up pressure in brakes so if conductor manages to confirm the obstacle on his own he has more time to be prepared.
+For assisting in future developments for solving such problem this paper proposes a library that consists of collection of functions and models that allow to identify objects near railway that represent potential obstacles, and calculating if it represents an actual obstacle, based on distance from object to the detected railways. It also contains function to estimate distance from camera to the obstacle. The object detection model detects three types of obstacles: animal, person and rock. Because the library includes people as a potentially detected class, it can assist in detecting and warning for people crossing the rail in unauthorized places. This allows to develop a system to alert train conductor when obstacle is detected. This helps to build up pressure in brakes so if conductor manages to confirm the obstacle on his own he has more time to be prepared.
 
-There exist significant number of articles that topic.
-Majority of them apply deep learning algorithms.
-YOLO is mentioned the most often.
-And specifically the older versions of those algorithms, version 4 and 5.
-This is one way current paper improved existing research is applying newer model, specifically 11.
-Newer versions of the YOLO algorithm show significant improvements in term of speed and accuracy of detections.
-A problem that exists is the problem of comparing performances of same model trained on different datasets.
-In case of rail detection it was easier because both datasets had same labels.
-But for object detection different datasets contain different classes, so while model can perform good on original dataset on which it was overfitted it might have much worse result on real world data, or even on data from other dataset.
-\begin{figure}[ht]
-    \centering
-    \includegraphics[width=0.5\textwidth]{../assets/documentation/1-intro/yolo-compare.png}
-    \caption{Performance of differen YOLO versions. \cite{githubYOLO}}
-    \label{fig:yolo-compare}
-\end{figure}
+There exist significant number of articles that topic. Majority of them apply deep learning algorithms. YOLO is mentioned the most often. And specifically the older versions of those algorithms, version 4 and 5. This is one way current paper improved existing research is applying newer model, specifically 11. Newer versions of the YOLO algorithm show significant improvements in term of speed and accuracy of detections. A problem that exists is the problem of comparing performances of same model trained on different datasets. In case of rail detection it was easier because both datasets had same labels. But for object detection different datasets contain different classes, so while model can perform good on original dataset on which it was overfitted it might have much worse result on real world data, or even on data from other dataset.

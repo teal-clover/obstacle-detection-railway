@@ -1,43 +1,33 @@
 \section{Methodology}
 
-Because how was mentioned before, existing datasets have licenses that allow mainly for academic puposes, custom datasets were collected.
+How was mentioned before the most common datasets for obstacle detection on railway have licenses that allow mainly for academic puposes. This created the necessity to collect custom datasets for this purposes. Images of railways and obstacles were collected from Roboflow Universe.
+
+For setting up development environment the industry standard editor VSCode was used. One substantial benefit of it is its support of container driven development. Using containers as provide significant benefits in terms of system stability. Different parts of the project are not mixing with native tools of the system. As container runtime was choosen Docker. It is the most videly used container runtime that is the most supported by different development tools. As an experiment I also tried Podman, alternative to Docker that claims to be drop in replacement for Docker. And while for simpler operations Podman showed itself to be a good replacement for Docker for simple operations, it still has a lot of divergence points, that leads to problems in using it sometimes even for the simplest tasks. A common way of using Docker for development is through Docker compose. And while being a viable option it is a bit tedious.  It is required to specify volumes or to mount them to existing file system. Also it is impossible to manage editor settings using Docker Compose. So in case if it is necessary to have an environment that works exactly the same of different machines another tool on top of Docker Compose would need to be installed. Luckly there exist a tool supported by VSCode called Devcontainers. It offers all the benefits of Docker and Docker Compose supporting both, but simplifies the description of environment using custom JSON format. Using this format it is possible to specify almost all requirements for development environment, starting from contaier specific features as port forwarding, mounting volumes up to extensions of VSCode that are being used. This allows to have almost identical environment on all development machines which is a significant benefit considering that the code was done locally on laptop after which often substantial changes were necessary on external device that had Nvidia video card.
+
+As model on which will be trained on the dataset, how was mentioned before, was chosen YOLOv11. Each YOLO version has models of different sizes for different tasks. This tasks include: detection, instance segmentation, pose detection, oriented detection and calssification. The idea of detection task is to specify a box inside which searched object is located. Alongside this box YOLO also returns the class of the specified object. In case of this project the classes are person, animal and rock, or a subset of this class set, depending on dataset.\cite{yolo} A derivative of detection task is oriented detection, it provides a box inside which an object is located but specifies the rotation. All examples developers of YOLO provided are bird eye view of objects located bellow, such as cars on road or boats on shore.\cite{yolo} Instance segmentation has more granular approach. Instead of identifying a simple box that represent desired object, model for this tasks takes a step further by identifying a poligon inside which desired object is located. As in the case of object detection information about class of the detected object is also available. One really useful feature of YOLO segmentation task is that it also returns the bounding box for the mask. In that case by mask is meant the polygon representing the contour of the object. Instance segmentation has significant difference compared to semantic segentation mentioned among reviewed literature.\cite{mathWorksSemantic} The point of semantic segmentation is to assign every pixel the propriety that denotes if it is a part of certain class. Meaning it does not separate different instances of an object. Instance segmentation on other hand identifies every specific entity of enquired classes.\cite{MathWorks} While this feature was not used in this project, nevertheles it could show itself useful in other projects.\cite{yolo} Other type of supported task is pose detection. The idea is to detect poinst that would represent different locations on certain object, such points usually represent certain joint points on human body or certain important points on human face or palm.\cite{yolo} Another task is classification, it can be described as any other task without the necessity of defining specific position of the objects.\cite{yolo}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/4-methodology/types-tasks.png}
+  \caption{Type of tasks.\cite{car, pose, semanticIstance}}
+  \label{fig:types-tasks}
+\end{figure}
+
+Speaking of model sizes, YOLO supports 5 sizes described by next letters: n, s, m, l, x. From smaller in the left to larger in the right. YOLO also supports different exporting formats for the trained model. Among those are PyTorch (default format), TorchScript, ONNX, TensorRT and much more.\cite{yolo} With ONNX being the most commonly mentioned as the best choice for using the model on CPUs while TensorRT is often mentioned as the best one for GPUs. From information in documentation of the YOLO exporting to TensorRT and executing on GPU might have increase up to 100 times in speed compared to the same model executed on CPU.
+
+YOLO has own dataset format, the idea of it is to specify center and width and height of the box. This also requires specific file structure. For specifying folder for training, testing and validation  One potential problem is YOLO requires specifically this format. Common datasets as rawped and railsem19 both have own format of annotations. So in case if there is a need to use them, this would require to implement some conversion tools, or find an appropriate one with licens fitting the problem.
 
 \subsection{Datasets}
 
-Roboflow was used to create and edit datasets. 
-This platform allows development and sharing of datasets, it even supports training and deployment of own models.
-In order to create a dataset it is necessary to upload the to the platform.
-This is possile to be done either directly by uploading images, or by forking the dataset and later merging them.
-This is similar to GitHub's functionality, where you can search for available repositories and fork them so you can make changes on your own copy of that repository.
-Roboflow have significant number of supported functions.
-Among those are deleting and renaming labels, this is a way of merging two different labels, it was used in obstacle detection dataset, where multiple labels for animals existed, with no actual difference between contents of those labels.
-Meaning any of those label could have been containing any species of animal of any size.
-Deployment functionality isn't that important because models for this project are expected to work on edge devices, like Jetson Kit, without connection to internet doing time dependent tasks.
-But even in that case it allows easy way of testing model at the moment the page of dataset was opened, alongside with seeing metrics such as recall, precision and mAP (represents area between recall-precision curve).
-Platform supports different models for training, depending on size and training speed.
-Training spends platform's credits.
-The platform comes in form of two web applications, first is Universe that allows to post datasets and work with them in similar fashion to GitHub.
-Datasets can be forked or cloned. After those actions the App side of platform is opened.
-Here all personal projects can be accessed, and here different datasets can be merged together.
-While merging allows to combine two datasets easily, the problem of dealing with inconsistent labels still remains.
-But this platform provides solutions for such problems, too.
-Dataset labels can be easily edited in settings. Here labels can be added, renamed of removed.
-Function that was extensively used for creating custom obstacle detection dataset from two datasets found in Universe section of the platform.
+Roboflow was used to create and edit datasets. This platform allows development and sharing of datasets, it even supports training and deployment of own models. In order to create a dataset it is necessary to upload the to the platform. This is possile to be done either directly by uploading images, or by forking the dataset and later merging them. This is similar to GitHub's functionality, where you can search for available repositories and fork them so you can make changes on your own copy of that repository. Roboflow have significant number of supported functions. Among those are deleting and renaming labels, this is a way of merging two different labels, it was used in obstacle detection dataset, where multiple labels for animals existed, with no actual difference between contents of those labels. Meaning any of those label could have been containing any species of animal of any size. Deployment functionality isn't that important because models for this project are expected to work on edge devices, like Jetson Kit, without connection to internet doing time dependent tasks. But even in that case it allows easy way of testing model at the moment the page of dataset was opened, alongside with seeing metrics such as recall, precision and mAP (represents area between recall-precision curve). Platform supports different models for training, depending on size and training speed. Training spends platform's credits. The platform comes in form of two web applications, first is Universe that allows to post datasets and work with them in similar fashion to GitHub. Datasets can be forked or cloned. After those actions the App side of platform is opened. Here all personal projects can be accessed, and here different datasets can be merged together. While merging allows to combine two datasets easily, the problem of dealing with inconsistent labels still remains. But this platform provides solutions for such problems, too. Dataset labels can be easily edited in settings. Here labels can be added, renamed of removed. Function that was extensively used for creating custom obstacle detection dataset from two datasets found in Universe section of the platform.
 
-A random combination of each augmentation transformations is applied to each image, generating 3 images for each sample. In total amounting to 16710 images for training set of external dataset for segmentation.
-External segmentation dataset had a lot of imperfections, for example often few different rails were annotated as being a single object.
-From two railways only one was annotated. And in some cases single rail was annotated as multiple railways.
-Also I noticed that in external dataset were too noisy and had too much rotation applied to them, which did not align with settings specified on Roboflow platform.
-This means author used images that already were augmented and further applied augmentation to them, which result in dataset not very close to the real life scenarios.
-This resulted in necessity of creating own dataset with better control over images used for annotation.
+A strong point of Roboflow is also the ability to export the dataset in different format. Roboflow have exports tailored specifically for different YOLO versions but also much more of other dataset formats, such as COCO JSON, TFRecord, CreateML JSON, PaliGemma etc.
 
-Images for custom segmentation dataset \cite{customSeg} were fund on Universe section of Roboflow.\cite{externalSeg}
-At the time of running experiments there were 200 annotated images in the dataset.
-Augmentation functionality was used, in order to increase this amount.
-All images of custom dataset were scaled to size 640x640.
-Model was trained for 10 hours, which resulted in 300 epochs.
+A random combination of each augmentation transformations is applied to each image, generating 3 images for each sample. In total amounting to 16710 images for training set of external dataset for segmentation. External segmentation dataset had a lot of imperfections, for example often few different rails were annotated as being a single object. From two railways only one was annotated. And in some cases single rail was annotated as multiple railways. Also I noticed that in external dataset were too noisy and had too much rotation applied to them, which did not align with settings specified on Roboflow platform. This means author used images that already were augmented and further applied augmentation to them, which result in dataset not very close to the real life scenarios. This resulted in necessity of creating own dataset with better control over images used for annotation.
 
-\noindent Next augmentation settings were applied for each training sample of custom segmentation dataset:
+Images for custom segmentation dataset \cite{customSeg} were fund on Universe section of Roboflow.\cite{externalSeg} At the time of running experiments there were 200 annotated images in the dataset. Augmentation functionality was used, in order to increase this amount. All images of custom dataset were scaled to size 640x640. Model was trained for 10 hours, which resulted in 300 epochs.
+
+Next augmentation settings were applied for each training sample of custom segmentation dataset:
 
 \begin{itemize}
 \item
@@ -48,45 +38,111 @@ Model was trained for 10 hours, which resulted in 300 epochs.
   Noise: Up to 1.81\% of pixels
 \end{itemize}
 
-Obstacle detection dataset has the same augmentation values for rotation and brightness but additional blur with value 2.5px and noise is set up to 0.1\%. 
-Custom obstacle detection dataset was created by combining two existing datasets\cite{externalObstacle,externalObstacle1} from Roboflow, that had permisive licenses. 
-Both datasets required tweaking annotated bounding boxes. 
-They either had inconsistent bounding boxes, too big or too small for the obstacle.
-Or a lot of objects were not annotated at all.
-Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans.
-Second dataset had problem with object labeled as "Natural disaster",
-they had images of flooded rails, rails with land slide on them.
-Because they have not that much in common to be generalized, this labels were deleted. 
-Images containing only those labels also were deleted.
-Also second external obstacle detection dataset\cite{externalObstacle1} contains a lot of apparently AI generated images of very low quality.
-Often barely recognizable as animals.
-The least recognizable images of such nature were deleted, but I'm considering completely removing such images in future work.
-A problem that both datasets have is different sizes of bounding boxes, sometimes it was too large or too small, which was addressed in custom dataset.
+Obstacle detection dataset has the same augmentation values for rotation and brightness but additional blur with value 2.5px and noise is set up to 0.1\%.  Custom obstacle detection dataset was created by combining two existing datasets\cite{externalObstacle,externalObstacle1} from Roboflow, that had permisive licenses.  Both datasets required tweaking annotated bounding boxes.  They either had inconsistent bounding boxes, too big or too small for the obstacle. Or a lot of objects were not annotated at all. Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans. Second dataset had problem with object labeled as "Natural disaster", they had images of flooded rails, rails with land slide on them. Because they have not that much in common to be generalized, this labels were deleted.  Images containing only those labels also were deleted. Also second external obstacle detection dataset\cite{externalObstacle1} contains a lot of apparently AI generated images of very low quality. Often barely recognizable as animals. The least recognizable images of such nature were deleted, but I'm considering completely removing such images in future work. A problem that both datasets have is different sizes of bounding boxes, sometimes it was too large or too small, which was addressed in custom dataset.
 
-\section{Details about training}\label{details}
+\subsection{Details about training}\label{details}
 
-Before analyzing the performance of the model of custom dataset it's important to describe metrics used for that.
-In order to calculate all the necessary metrics it is necessary to find true/false positives, true/false negatives.
-For box/mask to be true positive prediction should pass certain threshold of IoU (intersection over union).
-How name suggests it's calculated by dividing area of intersection of ground truth boxes/masks and predicted boxes/masks by area of union of those boxes/masks.
-And even in that case in order for a box or mask to be taken in account it should pass certain confidence value, by default in YOLO it's set to 0.25.
-Then based on those values all relevant metrics are calculated.
+Before analyzing the performance of the model of custom dataset it's important to describe metrics used for that. In order to calculate all the necessary metrics it is necessary to find true/false positives, true/false negatives. For box/mask to be true positive prediction should pass certain threshold of IoU (intersection over union). How name suggests it's calculated by dividing area of intersection of ground truth boxes/masks and predicted boxes/masks by area of union of those boxes/masks. IoU value increases with overlap between ground truth and prediction boxes.
 
-Two metrics were analyzed here.
-First is recall it represents the ability of the model to identify all instances of objects in the images.\cite{yolo-metrics} 
-Meaning it is proportion between true positives and number of all actual instances of the object.
-Second is precision that measures how many of of the detected objects were actually that type of object.\cite{yolo-metrics}
-In other words, proportion between true positives and all positives.
+\begin{equation}
+IoU=\frac{GT\cap PB}{GT\cup PB}
+\label{eq:iou}
+\end{equation}
 
-Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each.
-This allowed for both models to be compared on single dataset, allowing more fair comparison between models.
-Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did.
-Model trained on external dataset had far better performance when tested on it.
-But when tested on another dataset it shows poorer performance.
-This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}).
-Those have been calculated with confidence of 0.05.
-For higher confidences, even like 0.25 the difference doesn't look that drastic.
-Both were calculated on test split of custom dataset.
+One of the losses calculated by YOLO is distributed focal loss. The idea of this loss is to calculate it using an offset of the bounding box. With the idea that focusing around the box would leave to better results. In a sense, in code of YOLO framework it is representat as sum of target value shifted to right of which the mean is calculated:
+
+\begin{equation}
+Loss_{df}=-((y_{i+1}-y)*log(SoftMax(P(y_i)))+(y-y_i)*log(SoftMax(P(y_{y+1}))))
+\end{equation}
+
+The implementation used by YOLO is based on cross entropy loss of a left and right targets. Left target is having the default values the right target is obtained by adding 1 to the original one. The variables wLeft and wRight are based on the target values
+
+\begin{algorithm}
+  \begin{algorithmic}
+    \Require $target$
+      \State $wLeft \gets targetRight - target$
+      \State $wRight \gets 1 - wLeft$
+      \State $CEL \gets CrossEntropy(predictionDistribution, leftTarget)$
+      \State $CER \gets CrossEntropy(predictionDistribution, rightTartget)$
+      
+      \Return $Mean(CEL * wLeft + CER * wRight)$
+  \end{algorithmic}
+  \caption{How dfl is implemented in YOLO framework.}
+\end{algorithm}
+
+Another loss used by YOLO is segmentation loss. For calculating segmentation loss author of YOLO framework use BCEWithLogitsLoss from PyTorch library. In case of box loss, which represent loss calculated for bounding boxes. BCEWithLogitsLoss is also used to calculate losses for classification, with important aspect that input of the function is predicted scores for different classes that are compared to target scores. In the end all of those losses are summed together for optimizing the model.
+
+BCEWithLogitsLoss is basically a combination of BCELoss with sigmoid function.
+The loss is calculated for each image in batch.
+
+\begin{equation}
+Loss=-w(target \cdot log(\frac{1}{1+e^{-pred}})+(1-target)\cdot log(1-(\frac{1}{1+e^{-pred}})))
+\label{eq:bceloss}
+\end{equation}
+
+When it comes to calculating box loss it has much simpler formula and can be expressed in next way:
+
+\begin{equation}
+Loss_{box}=\frac{1-IoU}{targetScores})
+\label{eq:box_loss}
+\end{equation}
+
+Target scores is based on anchor points. In Convolutional Neural Networks (CNN) the idea is to generate a grid of boxes also called anchors that will represent potential locations of searched objects. This boxes are being iteratively refined using different techniques. One of those is downsampling, the idea of which is by increasing its value we increase the distance between those boxes. One aditional feature of those boxes that allow better localization of objects is offsetting. So anchors in some sense are the source of the bounding boxes. Best anchors are selected base on desired class and confidence, which are then obtained as result of the prediction.\cite{MathWorks} This process is ilustrated in Fig. \ref{fig:anchors}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/4-methodology/anchors.png}
+  \caption{Process of selecting anchors.\cite{MathWorks}}
+  \label{fig:anchors}
+\end{figure}
+
+
+In order for a box or mask to be taken in account it should pass certain confidence value, by default in YOLO it's set to 0.25. Then based on those values all relevant metrics are calculated.
+
+Two metrics were analyzed here. First is recall it represents the ability of the model to identify all instances of objects in the images.\cite{yolo}  Meaning it is proportion between true positives and number of all actual instances of the object. Second is precision that measures how many of of the detected objects were actually that type of object.\cite{yolo} In other words, proportion between true positives and all positives.
+
+So after the models were trained it is necessary to connect them into an algorithm that would allow to detect danger level of a detected object. This process is described by Listing \ref{lst:process}. As the input of method process is accepted an image that is represented as a numpy matrix, npt being the typing module for numpy. First boxes and masks are detected. It is done using detect\_obstacles and detect\_railway functions that rely on YOLO object from ultralytics library of python. After the models predicts the positions of boxes and masks the contour representing the rail tracks will be simplified. YOLO provides a contour consisting of hundreds of points, which is at all not necessary.
+
+To reduce the amount of points for the mask approxPolyDP method from OpenCV library is used. This method expect as input the polygon and parameters as epsilon being the second one and boolean value that represent if the polygon is of closed type.
+
+After this empty list of a tuple of Distance object and float are initialized. Distance object holding the information about width of the of the rail at location at which the botton part of the bouding box is the nearest, and the float value will represent the distance till the object based on width of the rail, this value is printed out at the end of the processing each frame. It is used to demonstrate this capability of the developed library.
+
+Estimating distance till the obstacle is an important feature that lacks among almost all analyzed projects. With only one having such feature based on deep learning model, which potentially might have slower execution time.
+
+\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Processing a single image},captionpos=t, label=lst:process]
+def process(
+    image: npt.NDArray,
+    segmentation_model: YOLO,
+    obstacle_model: YOLO,
+) -> npt.NDArray:
+    boxes = detect_obstacles(obstacle_model, image)
+    masks = detect_railway(segmentation_model, image)
+    for i in range(len(masks)):
+        masks[i] = cv2.approxPolyDP(
+            masks[i], 
+            0.1 * cv2.arcLength(masks[i], closed=True), 
+            True
+        )
+        masks[i] = masks[i].squeeze()
+    distances: list[tuple[Distance, float]] = []
+    for box in boxes:
+        for mask in masks:
+            distances.append(calculate_distance(mask, box, image.shape[1]))
+
+    img = draw_masks_and_boxes(masks, np.array(boxes), image)
+    for distance in distances:
+        img = distance[0].draw_distance(img)
+    if any(distance[0] for distance in distances):
+        img = draw_safety(img)
+    print(min(distance[1] for distance in distances))
+    return img
+\end{lstlisting}
+\end{minipage}
+
+Estimation of distance till the object is based on the fact that track gauge in Romania is 1435mm acordingly to openrailwaymap.\cite{openrailwaymap} Knowing this we can calculate an estimation for correspondence between 1 pixel of width on image and its equivalent in metric system. But this information because of the perspective can provide information only about the pixels at same y coordinate, and says noting about distance from the camera. To solve this problem was used a method similar to numerical integration. Firstly it is necessary to obtain the coordinates upper and lower-most y coordinate. After which this line will be divided in 10 parts. Now for each part it is estimated the width of it at a point of that specific interval. Meaning the equivalent distances in pixels for gauge and distance from camera are assumed to have same proportion on height. After which estimations for every section along the line are summed.
+
+Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on single dataset, allowing more fair comparison between models. Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did. Model trained on external dataset had far better performance when tested on it. But when tested on another dataset it shows poorer performance. This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}). Those have been calculated with confidence of 0.05. For higher confidences, even like 0.25 the difference doesn't look that drastic. Both were calculated on test split of custom dataset.
 
 
 \begin{figure}
@@ -111,34 +167,13 @@ Both were calculated on test split of custom dataset.
   \label{fig:seg-metrics}
 \end{figure}
 
-Only after training the models I found out that by default YOLO applies own augmentation to the dataset, 
-so models for segmentation were trained with aditional augmentation which was not intended.
-Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
+Only after training the models I found out that by default YOLO applies own augmentation to the dataset, so models for segmentation were trained with aditional augmentation which was not intended. Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
 
-Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours), 
-I tried continuing from the finished model checkpoint. 
-However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart. 
-This effectively resets training progress every time.
-So there is no built in way to continue finished training.
-But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
+Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours),  I tried continuing from the finished model checkpoint.  However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart.  This effectively resets training progress every time. So there is no built in way to continue finished training. But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
 
-When it came to obstacle detection, at the start I tried to train a model using existing dataset\cite{externalObstacle}.
-But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one).
-Both models were compared on test sample from custom dataset. 
-While no identical image was used in train, validation and test samples; some of
-locations were very similar which might have given unfair advantage to
-model trained on custom dataset.
-To address this, we could collect test images from entirely different locations to better evaluate the model's 
-  performance.
-Another problem is small number of images available in test sample.
-Collecting and annotating more images containing rails will help create more realistic confusion matrices.
-Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. 
-The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
+When it came to obstacle detection, at the start I tried to train a model using existing dataset\cite{externalObstacle}. But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one). Both models were compared on test sample from custom dataset.  While no identical image was used in train, validation and test samples; some of locations were very similar which might have given unfair advantage to model trained on custom dataset. To address this, we could collect test images from entirely different locations to better evaluate the model's performance. Another problem is small number of images available in test sample. Collecting and annotating more images containing rails will help create more realistic confusion matrices. Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
 
-While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious.
-Trained model has a problem with detecting obstacles (Fig. \ref{fig:matrix-od}) and specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}).
-If we look at batches (Fig. \ref{fig:batch}) it is clearly seen that model struggles the most with partially visible humans, especially at long distances.
-This means when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by precision (Fig. \ref{fig:od-metrics}).
+While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious. Trained model has a problem with detecting obstacles (Fig. \ref{fig:matrix-od}) and specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}). If we look at batches (Fig. \ref{fig:batch}) it is clearly seen that model struggles the most with partially visible humans, especially at long distances. This means when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by precision (Fig. \ref{fig:od-metrics}).
 
 \begin{figure}[ht]
   \centering
@@ -147,12 +182,7 @@ This means when humans are detected the probability that there is really a human
   \label{fig:od-metrics}
 \end{figure}
 
-Majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all.
-Which reflects positively on precision and recall of the model (Fig. \ref{fig:od-metrics}).
-So model based on external dataset is not even capable at detecting such distant obstacles.
-Because both datasets contain different number of different classes obstacles it's not that easy to do validation only custom dataset.
-Writing custom validator that would support this feature would be really useful for such case.
-This may be one of tasks for future research.
+Majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all. Which reflects positively on precision and recall of the model (Fig. \ref{fig:od-metrics}). So model based on external dataset is not even capable at detecting such distant obstacles. Because both datasets contain different number of different classes obstacles it's not that easy to do validation only custom dataset. Writing custom validator that would support this feature would be really useful for such case. This may be one of tasks for future research.
 
 \begin{figure}[hb]
   \centering
@@ -161,13 +191,7 @@ This may be one of tasks for future research.
   \label{fig:batch}
 \end{figure}
 
-Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model.
-For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum; 
-with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware).
-All of this required time of 5 days to be executed.
-Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{ultraHyper}
-Results of tuning are shown in next plot (Fig. \ref{fig:tune}).
-The best results are obtained at iteration 97 with fitness=0.3774.
+Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model. For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum;  with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware). All of this required time of 5 days to be executed. Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{yolo} Results of tuning are shown in next plot (Fig. \ref{fig:tune}). The best results are obtained at iteration 97 with fitness=0.3774.
 
 \noindent And the best values for hyperparameters are next:
 \begin{itemize}
@@ -199,4 +223,3 @@ This data may be later used to train a more robust obstacle detection model.
   \caption{Hyper parameter tuning fitness.}
   \label{fig:tune}
 \end{figure}
-

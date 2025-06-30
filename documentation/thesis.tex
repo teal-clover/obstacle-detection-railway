@@ -3,6 +3,8 @@
 % Packages
 \usepackage{graphicx}
 % \usepackage[figuresonly,nolists,nomarkers]{endfloat}
+\usepackage{setspace}
+\usepackage{algorithm,algpseudocode}
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{subcaption}
@@ -10,7 +12,6 @@
 \usepackage{caption}
 \usepackage{subfiles} % Best loaded last in the preamble
 % \usepackage{xcolor}
-
 % Styles
 % \definecolor{backcolour}{rgb}{0.95,0.95,0.92}
 % \lstdefinestyle{mystyle}{
@@ -18,6 +19,16 @@
 % }
 % \lstset{style=mystyle}
 % \captionsetup[figure]{font=small, labelsep=period, name=Fig.}
+\lstdefinestyle{myCustomMatlabStyle}{
+  % language=Matlab,
+  numbers=left,
+  stepnumber=1,
+  numbersep=10pt,
+  tabsize=4,
+  showspaces=false,
+  showstringspaces=false
+  }
+\lstset{basicstyle=\footnotesize,style=myCustomMatlabStyle}
 % Margins
 \topmargin=-0.45in
 \evensidemargin=0in
@@ -35,10 +46,11 @@
 {
   \small	
   \textbf{\textit{Keywords---}} #1
-}
-
+  }
+  
 \begin{document}
-
+% \setstretch{1.5}
+  
 \maketitle
 
 \begin{abstract}  \textit{Abstract} - Was analyzed current state of obstacle detection for railways.
