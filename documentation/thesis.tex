@@ -50,19 +50,13 @@
   
 \begin{document}
 \setstretch{1.25}
-  
 \maketitle
 
-\begin{abstract}  \textit{Abstract} - Was analyzed current state of obstacle detection for railways.
-  Custom datasets were created from different datasets with creative commons license.
-  Datasets were cleared and reorganized, to improve bounding boxes and segmentation masks that often were drawn inconsistently.
-  Was explored the ability of hyperparameter tuning by YOLO11 detection model.
-  For danger estimation was implemented a library that uses prediction boxes obtained from fine-tuned YOLO11 models.
-  Presence of danger is being detected based on proportion between rail width and distance to that rail.
-  If that distance is shorter than width of rail, then it's considered to be a dangerous distance.
+\begin{abstract}
+Was analyzed current state of obstacle detection for railways. Were created custom datasets from different datasets with Creative Commons licenses. The datasets were cleaned and reorganized to improve bounding boxes and segmentation masks, which were often drawn inconsistently. The ability of hyperparameter tuning by the YOLO11 detection model was explored. For danger estimation, a library that uses prediction boxes obtained from fine-tuned YOLO11 models was implemented. The presence of danger is detected based on the proportion between rail width and distance to the rail. If that distance is shorter than the width of the rail, it is considered a dangerous distance. Alongside other functions was added function for estimating the distance till object from the camera. Also was implemented a script was implemented for converting RawPed dataset to YOLO format, although, in the end, the dataset wasn't used  of the training.
 \end{abstract}
 
-\keywords{obstacle detection, railway segmentation, yolo, deep learning}
+\keywords{obstacle detection, railway segmentation, YOLO, deep learning}
 
 \subfile{sections/1-introduction.tex}
 \subfile{sections/2-objectives_and_topics.tex}
@@ -72,30 +66,30 @@
 
 \section{Conclusions}
 
-Was done literature analysis on current state of research on topic of. One problem that all current system have are dealing with bad weather, another is detecting distant objects. Almost all of analyzed articles do not have posibility of estimating distance till the obstacle. Notable exception is DisNet a neural network that is trained specifically for this task. Was implemented a library for detecting obstacles on railway. Was implemented a video demonstration for capabilities of this library using video processing capabilities of OpenCV.
+A literature analysis on the current state of research on the topic was conducted. One problem that all current systems have is dealing with bad weather; another is detecting distant objects. Almost all of the analyzed articles do not have the possibility of estimating the distance to the obstacle. A notable exception is DisNet, a neural network that is trained specifically for this task. A library for detecting obstacles on railways was implemented. A video demonstration of the capabilities of this library using video processing capabilities of OpenCV was also implemented.
 
-For training the models was necessary to create datasets for detecting obstacles and segmenting railway. After training model for railway segmentation, model based on custom dataset was significantly more effective at segmenting railway. Showing having no false positives and by two points smaller number of false negatives. While at higher level of confidence both maintain aproximatively same metrics.
+For training the models, it was necessary to create datasets for detecting obstacles and segmenting railways. After training the model for railway segmentation, the model based on the custom dataset was significantly more effective at segmenting railways, showing no false positives and a two-point smaller number of false negatives. While at a higher level of confidence, both maintain approximately the same metrics.
 
-Model for detecting obstacles trained on custom dataset seems to be less successful than model based on external dataset. But it's important to take in account that models were tested on different datasets. And results presented in articles are more oriented at detecting if the presence of obstacle was detected correctly, not if the detected object was of the right class. In real life applications it would be preferable to have class of the detected object.
+The model for detecting obstacles trained on the custom dataset seems to be less successful than the model based on the external dataset. However, it is important to take into account that the models were tested on different datasets. The results presented in articles are more oriented towards detecting if the presence of an obstacle was detected correctly, rather than if the detected object was of the right class. In real-life applications, it would be preferable to have the class of the detected object.
 
-External obstacle detection dataset had less distant and partially visible obstacles annotated. This could have given advantage to model based on external dataset because it was working with objects that were far easier to detect. 
+The external obstacle detection dataset had fewer distant and partially visible obstacles annotated. This could have given an advantage to the model based on the external dataset because it was working with objects that were far easier to detect.
 
-In the future the types of detected obstacles can be extended by utilising methods defined in article by Brucker et al. (2023) where authors used genereative neural network to halucinate image of rails without obstacles and calculated semantic difference to find out if the rail contains any obstacles.
+In the future, the types of detected obstacles can be extended by utilizing methods defined in an article by Brucker et al. (2023), where the authors used a generative neural network to hallucinate an image of rails without obstacles and calculated the semantic difference to determine if the rail contains any obstacles.
 
-Such model can be accompanied with algorithm to estimate size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. So collecting more relevant dataset for railway segmentation could give really positive results.
+Such a model can be accompanied by an algorithm to estimate the size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. Therefore, collecting a more relevant dataset for railway segmentation could yield really positive results.
 
-As result this library could be tested in real life settings on a testing ride on a train.
+As a result, this library could be tested in real-life settings on a test ride on a train.
 
 \vspace{12pt}
 
 \section*{Acknowledgements}
 
-I want to express thanks to my advisor, Stefan-Gheorghe Pentiuc for providing recommendations on how to improve the project and documentation and providing the idea of how to estimate distance till the obstacle.
-I would also want to thank Eugen Dodiu for providing idea for the project and detailed explaination about the benefits and commercial necessity of the project and giving access to Jetson Kit and all necessary hardware in order to train and test the models.
-I also want to thank Alina Nikolaiesku for contribution in annotating most of images from custom datasets.
+I want to express thanks to my advisor, Stefan-Gheorghe Pentiuc, for providing recommendations on how to improve the project and documentation and providing the idea of how to estimate the distance to the obstacle.
+I would also like to thank Eugen Dodiu for providing the idea for the project and a detailed explanation about the benefits and commercial necessity of the project, and for giving access to the Jetson Kit and all necessary hardware in order to train and test the models.
+I also want to thank Alina Nikolaiesku for her contribution in annotating most of the images from the custom datasets.
+Mistral AI's LLM was used to fix grammar, spelling and style-related issues of the thesis.
 
 \vspace{12pt}
-
 
 %--/Paper--
 \bibliographystyle{unsrt}
