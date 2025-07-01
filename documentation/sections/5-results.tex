@@ -1,92 +1,96 @@
 \section{Results}
 
+Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on single dataset, allowing more fair comparison between models. Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did. Model trained on external dataset had far better performance when tested on it. But when tested on another dataset it shows poorer performance. This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}). Those have been calculated with confidence of 0.05. For higher confidences, even like 0.25 the difference doesn't look that drastic. Both were calculated on test split of custom dataset.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/segmentation/matrices-test.png}
+  \caption{Confusion matrices for model based on custom and external datasets: left and right respectively.}
+  \label{fig:matrices-test}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/metrics-seg.png}
+  \caption{Metrics for segmentation: left - model based on custom dataset, right - model based on external dataset.}
+  \label{fig:seg-metrics}
+\end{figure}
+
+Only after training the models I found out that by default YOLO applies own augmentation to the dataset, so models for segmentation were trained with aditional augmentation which was not intended. Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
+
+Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours),  I tried continuing from the finished model checkpoint.  However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart.  This effectively resets training progress every time. So there is no built in way to continue finished training. But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
+
+When it came to obstacle detection, at the start I tried to train a model using existing dataset\cite{externalObstacle}. But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one). Both models were compared on test sample from custom dataset.  While no identical image was used in train, validation and test samples; some of locations were very similar which might have given unfair advantage to model trained on custom dataset. To address this, we could collect test images from entirely different locations to better evaluate the model's performance. Another problem is small number of images available in test sample. Collecting and annotating more images containing rails will help create more realistic confusion matrices. Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.5\textwidth]{../assets/documentation/obstacle_detection/matrix-obstacle-custom.png}
+  \caption{Confusion matrix for model trained on custom dataset.}
+  \label{fig:matrix-od}
+\end{figure}
+
+While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious. Model trained on custom dataset has a problem with specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}). While it might seem like a clear advantage of the original dataset it is not so clear. If we look at batches (Fig. \ref{fig:batch}) it is obvious that model struggles the most with partially visible humans, especially at long distances. This problem appeared mainly because custom dataset is much stricter with detecting humans. The original one bothered only with annotated humans in clear sight, often when visible completely.
+
+This results of recall and precision curves mean when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by recall (Fig. \ref{fig:od-metrics}).
+
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/metrics-od.png}
+  \caption{Metrics for obstacle detection: left - model based on custom dataset, right - model based on external dataset.}
+  \label{fig:od-metrics}
+\end{figure}
+
+While it might look that this probelm would only affect the recall, the way object detection works, it seems that  everything that is not classified as any of existing class is considered to be background. This would significantly decrease the precision because humans were classified as background. Similar problem happens with other classes too, but because dataset does not contain such tricky situations it happens much less frequently.
+
+Comparing with papers and with their metrics it might look like that the results are not that significant. But in majority of analyzed papers metrics were obtained not by checking the accuracy of detecting each object and calculating the confussion matrix by verifying if each object was selected in correct class. In the part of them where it was mentioned, those metrics were calculated using prediction as a danger or as safe pass. This would significantly inflate the result of confussion matrices and therefore other metrics.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/obstacle_detection/batch.png}
+  \caption{Example of a testing batch: left - annotations, right - predictions.}
+  \label{fig:batch}
+\end{figure}
+
+Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model. For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum;  with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware). All of this required time of 5 days to be executed. Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{yolo} Results of tuning are shown in next plot (Fig. \ref{fig:tune}). The best results are obtained at iteration 97 with fitness=0.3774.
+
+\noindent And the best values for hyperparameters are next:
+\begin{itemize}
+\item
+lr0: 0.00866
+\item
+lrf: 0.01043
+\item
+momentum: 0.83196
+\item
+weight\_decay: 0.0006
+\item
+warmup\_epochs: 3.71027
+\item
+warmup\_momentum: 0.63409
+\item
+box: 0.2
+\item
+cls: 0.50755
+\item
+dfl: 1.60365
+\end{itemize}
+
+This data may be later used to train a more robust obstacle detection model.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/tune_fitness.png}
+  \caption{Hyper parameter tuning fitness.}
+  \label{fig:tune}
+\end{figure}
+
 As method of detecting if object is in danger zone a simple algorithm was written. Firstly two models are being applied to the image. As result bounding boxes and segmentation masks are obtained. This are being later drawn using OpenCV. Then the intersection between the line that goes from left to right side of the image, on which bottom line of the box lays, is used to find intersection between polygon mask. As result two points are expected to be obtained. Segment that is represented by those two points will be used as reference for calculating the danger. If line is at the distance that is smaller that the width of the rail, then it's presumed to be dangerous, otherwise it's safe. Example of this in work can be seen on next photo (Fig. \ref{fig:frame}) where green represent distance from rails to obstacle and red line width of the rail at the point near which the obstacle is the closest.  At the top right corner of the image output of the code is show. For each obstacle firstly the distance to obstacles is being printed and then boolean value that respond to question if this distance is smaller than width of rail.
 
-\begin{figure}[hb]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/single_frame.png}
+  \includegraphics[width=\textwidth]{../assets/documentation/single_frame.png}
   \caption{Example of processing single frame.\cite{wikiRailImage, womanImage}}
   \label{fig:frame}
 \end{figure}
-
-\begin{lstlisting}[]
-image = cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB)
-segmentation_model = YOLO(seg_path.resolve())
-obstacle_model = YOLO(obstacle_path.resolve())
-
-boxes = detect_obstacles(obstacle_model, image)
-masks = detect_railway(segmentation_model, image)
-
-distances: list[Distance] = []
-for box in boxes:
-    for mask in masks:
-        distances.append(calculate_distance(mask, box, image.shape[1]))
-
-img = draw_masks_and_boxes(masks, np.array(boxes), image)
-for distance in distances:
-    img = distance.draw_distance(img)
-if any(distances):
-    print("Danger!")
-    img = draw_safety(img)
-plt.imshow(img)
-plt.show()
-\end{lstlisting}
-
-Method \_\_bool\_\_ is reloaded for Distance class, so it will return True if fraction representing the proportion between distance to rail and width of rail. If this value is less than 1 then the "Danger!" message is shown. 
-
-To train models ultralytics provides class YOLO that allows easy way of training using .train() method. Data is path do dataset. Name is the name of folder where training session information will be saved. Batch accepts different values, if it's a float then number of images in a batch will be calculated based on percentage of memory those images will take. Epoch set for how many epochs the training will be executing. Freeze allows to store part of parameters of pretrained model when fine-tuning it for different task, which allows to have better speed of training and higher generalizability. Save period allows to set how often plots are saved, for example in next code it is set to save plots after each 10 epochs. Hyperparameter tuning is done with very similarly but with aditional iterations parameter for number of iterations and space parameter for defining searching space (which hyper parameters to tune).
-
-\begin{lstlisting}[basicstyle=\scriptsize]
-model = YOLO(f"yolo11n.pt")
-results = model.train(    
-    data=DATA_PATH.resolve(),
-    name=TRAIN_NAME,
-    batch=0.9,
-    epochs=300,
-    freeze=15,
-    save_period=10,
-)
-\end{lstlisting}
-
-To have constant access to information about training progress a library named ClearML was used. Yolo has native support of it. Each epoch's relevant information is saved in online platform for project with specified name in separate task entry which is also specified in .init method.
-
-\begin{lstlisting}[basicstyle=\scriptsize]
-task = Task.init(project_name="Object Detection", task_name=t.strftime("%H/%m/%d/%Y"))
-model = YOLO(f"yolo11s.pt")
-args = dict(
-    data=DATA_PATH.resolve(),
-    name=TRAIN_NAME,
-    batch=0.9,
-    epochs=300,
-    freeze=15,
-    save_period=10,
-)
-task.connect(args)
-results = model.train(**args)
-\end{lstlisting}
-
-For convenience of comparing different models a script was added that executes validation. It takes as comand line input, the path to trained model, path to dataset and output folder. All those are being sent as parameters to .val method. The default confusion matrix plot has poor readability so custom one is shown using seaborn and matplotlib library. Parameters are similar to previously mentioned ones. Aditional parameters were used such as project which specifies folder where all diff validation runs are saved and conf that specifies confidence. It's redundant because default confidence value, how was mentioned before, is 0.25.
-
-\begin{lstlisting}[basicstyle=\scriptsize]
-result = model.val(
-    data=args.data,
-    name=name,
-    project=project_path.resolve(),
-    split=args.split,
-    conf=0.25
-)
-labels: list[str] = list(result.names.values())
-labels.append("background")
-heatmap = sn.heatmap(
-    result.confusion_matrix.matrix, 
-    annot=True, 
-    annot_kws={"size": 20}, 
-    xticklabels=labels, 
-    yticklabels=labels, 
-    cmap="crest", 
-    fmt=".2f", 
-)
-heatmap.set(xlabel="True", ylabel="Predicted")
-plt.show()
-\end{lstlisting}
 

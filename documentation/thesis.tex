@@ -1,4 +1,4 @@
-\documentclass[12pt]{article}
+\documentclass[a4paper,12pt]{extarticle}
 
 % Packages
 \usepackage{graphicx}
@@ -26,9 +26,9 @@
   numbersep=10pt,
   tabsize=4,
   showspaces=false,
-  showstringspaces=false
+  showstringspaces=true
   }
-\lstset{basicstyle=\footnotesize,style=myCustomMatlabStyle}
+\lstset{basicstyle=\small,style=myCustomMatlabStyle}
 % Margins
 \topmargin=-0.45in
 \evensidemargin=0in
@@ -49,7 +49,7 @@
   }
   
 \begin{document}
-% \setstretch{1.5}
+\setstretch{1.25}
   
 \maketitle
 
@@ -72,26 +72,30 @@
 
 \section{Conclusions}
 
-Was implemented a project for detecting obstacles on railway.
-At the time it only works for processing single images.
-For writing this project was necessary to create datasets for detecting obstacles and segmenting railway.
-After training model for railway segmentation, model based on custom dataset was significantly more effective at segmenting railway.
-Model for detecting obstacles trained on custom dataset seems to be less successful than model based on external dataset.
-But it's important to take in account that models were tested on different datasets.
-External obstacle detection dataset had less distant and partially visible obstacles annotated.
-This could have given advantage to model based on external dataset because it was working with objects that were far easier to detect. 
+Was done literature analysis on current state of research on topic of. One problem that all current system have are dealing with bad weather, another is detecting distant objects. Almost all of analyzed articles do not have posibility of estimating distance till the obstacle. Notable exception is DisNet a neural network that is trained specifically for this task. Was implemented a library for detecting obstacles on railway. Was implemented a video demonstration for capabilities of this library using video processing capabilities of OpenCV.
+
+For training the models was necessary to create datasets for detecting obstacles and segmenting railway. After training model for railway segmentation, model based on custom dataset was significantly more effective at segmenting railway. Showing having no false positives and by two points smaller number of false negatives. While at higher level of confidence both maintain aproximatively same metrics.
+
+Model for detecting obstacles trained on custom dataset seems to be less successful than model based on external dataset. But it's important to take in account that models were tested on different datasets. And results presented in articles are more oriented at detecting if the presence of obstacle was detected correctly, not if the detected object was of the right class. In real life applications it would be preferable to have class of the detected object.
+
+External obstacle detection dataset had less distant and partially visible obstacles annotated. This could have given advantage to model based on external dataset because it was working with objects that were far easier to detect. 
+
+In the future the types of detected obstacles can be extended by utilising methods defined in article by Brucker et al. (2023) where authors used genereative neural network to halucinate image of rails without obstacles and calculated semantic difference to find out if the rail contains any obstacles.
+
+Such model can be accompanied with algorithm to estimate size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. So collecting more relevant dataset for railway segmentation could give really positive results.
+
+As result this library could be tested in real life settings on a testing ride on a train.
 
 \vspace{12pt}
 
 \section*{Acknowledgements}
 
-I want to express thanks to my advisor, Stefan-Gheorghe Pentiuc for providing recommendations on how to improve the project and documentation.
-I would also want to thank Eugen Dodiu for providing idea for the project and giving access to Jetson Kit and all necessary hardware in order to train and test the models.
+I want to express thanks to my advisor, Stefan-Gheorghe Pentiuc for providing recommendations on how to improve the project and documentation and providing the idea of how to estimate distance till the obstacle.
+I would also want to thank Eugen Dodiu for providing idea for the project and detailed explaination about the benefits and commercial necessity of the project and giving access to Jetson Kit and all necessary hardware in order to train and test the models.
 I also want to thank Alina Nikolaiesku for contribution in annotating most of images from custom datasets.
 
 \vspace{12pt}
 
-% \printbibliography
 
 %--/Paper--
 \bibliographystyle{unsrt}

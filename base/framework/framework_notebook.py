@@ -9,7 +9,7 @@ import cv2
 from matplotlib import pyplot as plt
 from ultralytics import YOLO
 
-from framework import draw_polygons_for_boxes
+from base.framework.src.framework import draw_polygons_for_boxes
 
 # %%
 yolo = YOLO("yolo11n.pt")

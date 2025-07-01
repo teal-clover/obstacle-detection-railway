@@ -1,0 +1,18 @@
+[build-system]
+requires = [
+    "setuptools >= 77.0.3",
+]
+build-backend = "setuptools.build_meta"
+[project]
+version = "1.0"
+dependencies = [
+  "ultralytics",
+  "clearml",
+  "go-task-bin",
+  "shapely",
+]
+name = "railway-detection"
+authors = [
+  {name = "Ivan Nikolaiesku", email = "nikolaiesku.ivan@gmail.com"},
+]
+description = "Railway obstacle detection library"

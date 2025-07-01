@@ -6,8 +6,8 @@ from ultralytics import YOLO
 from framework import process
 
 assets_path = Path("../../assets/")
-seg_path = assets_path / "models/seg-custom.onnx"
-obstacle_path = assets_path / "models/obs-custom.onnx"
+seg_path = assets_path / "models/seg-custom.pt"
+obstacle_path = assets_path / "models/obs-custom.pt"
 image_path = assets_path / "images" / "demo.png"
 segmentation_model = YOLO(seg_path.resolve(), task="segment")
 obstacle_model = YOLO(obstacle_path.resolve(), task="detect")
@@ -36,12 +36,6 @@ while cap.isOpened():
         cv2.imwrite(f"./errors/error{i}.png", frame)
         i += 1
         print(i)
-        print("Error!")
-        print("Error!")
-        print("Error!")
-        print("Error!")
-        print("Error!")
-        print("Error!")
         print("Error!")
         print(exc)
         continue

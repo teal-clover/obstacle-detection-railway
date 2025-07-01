@@ -6,9 +6,9 @@ For setting up development environment the industry standard editor VSCode was u
 
 As model on which will be trained on the dataset, how was mentioned before, was chosen YOLOv11. Each YOLO version has models of different sizes for different tasks. This tasks include: detection, instance segmentation, pose detection, oriented detection and calssification. The idea of detection task is to specify a box inside which searched object is located. Alongside this box YOLO also returns the class of the specified object. In case of this project the classes are person, animal and rock, or a subset of this class set, depending on dataset.\cite{yolo} A derivative of detection task is oriented detection, it provides a box inside which an object is located but specifies the rotation. All examples developers of YOLO provided are bird eye view of objects located bellow, such as cars on road or boats on shore.\cite{yolo} Instance segmentation has more granular approach. Instead of identifying a simple box that represent desired object, model for this tasks takes a step further by identifying a poligon inside which desired object is located. As in the case of object detection information about class of the detected object is also available. One really useful feature of YOLO segmentation task is that it also returns the bounding box for the mask. In that case by mask is meant the polygon representing the contour of the object. Instance segmentation has significant difference compared to semantic segentation mentioned among reviewed literature.\cite{mathWorksSemantic} The point of semantic segmentation is to assign every pixel the propriety that denotes if it is a part of certain class. Meaning it does not separate different instances of an object. Instance segmentation on other hand identifies every specific entity of enquired classes.\cite{MathWorks} While this feature was not used in this project, nevertheles it could show itself useful in other projects.\cite{yolo} Other type of supported task is pose detection. The idea is to detect poinst that would represent different locations on certain object, such points usually represent certain joint points on human body or certain important points on human face or palm.\cite{yolo} Another task is classification, it can be described as any other task without the necessity of defining specific position of the objects.\cite{yolo}
 
-\begin{figure}[H]
+\begin{figure}[h]
   \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/4-methodology/types-tasks.png}
+  \includegraphics[width=\textwidth]{../assets/documentation/4-methodology/types-tasks.png}
   \caption{Type of tasks.\cite{car, pose, semanticIstance}}
   \label{fig:types-tasks}
 \end{figure}
@@ -89,7 +89,7 @@ Loss_{box}=\frac{1-IoU}{targetScores})
 
 Target scores is based on anchor points. In Convolutional Neural Networks (CNN) the idea is to generate a grid of boxes also called anchors that will represent potential locations of searched objects. This boxes are being iteratively refined using different techniques. One of those is downsampling, the idea of which is by increasing its value we increase the distance between those boxes. One aditional feature of those boxes that allow better localization of objects is offsetting. So anchors in some sense are the source of the bounding boxes. Best anchors are selected base on desired class and confidence, which are then obtained as result of the prediction.\cite{MathWorks} This process is ilustrated in Fig. \ref{fig:anchors}.
 
-\begin{figure}[H]
+\begin{figure}[h]
   \centering
   \includegraphics[width=\textwidth]{../assets/documentation/4-methodology/anchors.png}
   \caption{Process of selecting anchors.\cite{MathWorks}}
@@ -142,84 +142,243 @@ def process(
 
 Estimation of distance till the object is based on the fact that track gauge in Romania is 1435mm acordingly to openrailwaymap.\cite{openrailwaymap} Knowing this we can calculate an estimation for correspondence between 1 pixel of width on image and its equivalent in metric system. But this information because of the perspective can provide information only about the pixels at same y coordinate, and says noting about distance from the camera. To solve this problem was used a method similar to numerical integration. Firstly it is necessary to obtain the coordinates upper and lower-most y coordinate. After which this line will be divided in 10 parts. Now for each part it is estimated the width of it at a point of that specific interval. Meaning the equivalent distances in pixels for gauge and distance from camera are assumed to have same proportion on height. After which estimations for every section along the line are summed.
 
-Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on single dataset, allowing more fair comparison between models. Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did. Model trained on external dataset had far better performance when tested on it. But when tested on another dataset it shows poorer performance. This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}). Those have been calculated with confidence of 0.05. For higher confidences, even like 0.25 the difference doesn't look that drastic. Both were calculated on test split of custom dataset.
+For dealing with distance of object from the rail was created a class Distance. It saves information about the closes point to the railway of the bounding box, but it also saves points of the rails. After all those variables are save it's time for calculating to which of those rail points the bounding box is the closes, in case it is needed. Having distance we can use specified ration to determine if the object is in the danger zone. By default the ratio is set to 1 meaning it just checks if distance is smaller than width. Method \_\_bool\_\_ is reloaded for Distance class, so it will return True if fraction representing the proportion between distance to rail and width of rail.
 
+\begin{lstlisting}[caption={Distance class.},captionpos=t, label=lst:distane]
+class Distance:
+    def __init__(
+        self,
+        box_point: npt.NDArray[np.float32],
+        rail_point1: npt.NDArray[np.float32],
+        rail_point2: npt.NDArray[np.float32],
+        distance: float = 0,
+        ratio: float = 1,
+    ):
+        self.box_point = box_point
+        if not distance:
+            distance1 = math.sqrt(
+                (box_point[0]-rail_point1[0])**2 +
+                (box_point[1]-rail_point1[1])**2
+            )
+            distance2 = math.sqrt(
+                (box_point[0]-rail_point2[0])**2 +
+                (box_point[1]-rail_point2[1])**2
+            )
+            
+            if distance1 < distance2:
+                self.distance = distance1
+                self.rail_point1 = rail_point1
+                self.rail_point2 = rail_point2
+            else:
+                self.distance = distance2
+                self.rail_point1 = rail_point2
+                self.rail_point2 = rail_point1
+        self.rail_width = math.sqrt(
+            (rail_point2[0]-rail_point1[0])**2 +
+            (rail_point2[1]-rail_point1[1])**2
+        )
+        self.is_danger = self.distance / self.rail_width < ratio
 
-\begin{figure}
+    def __bool__(self) -> bool:
+        return bool(self.is_danger)
+\end{lstlisting}
+
+Besides that Distance class has draw\_distance method. As input it gets the image of which it has information about box and railway line. Having all this coordinates OpenCV is used to draw on top of the image lines that help with visual presentation. Method line of OpenCV takes as input an image, coordinates of two points of segment we want to draw and thickness.
+Line type and shift are optional, but specifying them helps with stricter annotations for python. So instead of ignoring typing warning this values were specified. It happens because of not full stubs for OpenCV library. Line type specifies algorithm that should be used to drawing the line. Here 4-connected line is specified. Other supported values are FILLED, LINE\_8, LINE\_AA. Parameter color specifies rgb value in form of a tuple.
+
+\begin{lstlisting}[caption={Drawind the distance from rail and rail width.}, label=lst:taskfile]
+  def draw_distance(
+    self, image: npt.NDArray[np.float32]
+  ) -> npt.NDArray[np.float32]:
+        height, width = image.shape[:2]
+        thickness = int((height + width) / (2 * 150))
+        thickness = thickness if thickness > 0 else 2
+        image = image.copy()
+        pt1 = tuple(self.box_point.astype(int))
+        pt2 = tuple(self.rail_point2.astype(int))
+
+        cv2.line(
+            image,
+            pt1,
+            pt2,
+            color=(0, 255, 0),
+            thickness=thickness,
+            lineType=cv2.LINE_4,
+            shift=0,
+        )
+
+        pt1 = tuple(self.rail_point1.astype(int))
+        pt2 = tuple(self.rail_point2.astype(int))
+        cv2.line(
+            image,
+            pt1,
+            pt2,
+            color=(255, 0, 0),
+            thickness=thickness,
+            lineType=cv2.LINE_4,
+            shift=0,
+        )
+        return image
+\end{lstlisting}
+
+To simplify execution of commonly occuring commands was used Taskfile. The idea is similar to Makefile but is tailored specifically for executing scripts. Taskfile is an yaml file. Each task is specified in tasks structre, each task represent a nested structure that can specify directory where the script should be executed, also it is possible to specify dotenv file, so it's easy to execute scripts located in different directories.
+
+\begin{lstlisting}[caption={Sample of taskfile.}, label=lst:taskfile]
+tasks:
+  convert-yolo:
+    dir: './base/object_detection'
+    cmds:
+     - python3 rawped_to_yolo.py
+
+  train-od:
+    dotenv: ['../../.env']
+    dir: './base/object_detection'
+    cmds:
+      - python3 train.py
+\end{lstlisting}
+
+As input function for estimating distance from camera has mask and y coordinate of bottom segmente of detected object. Rail gauge is set by default to previously mentioned gauge for rails in Romania in meter. Split is the number of how many segments will be the rail divided from bottom to top.
+Firstly it is calculated minimal and maximal y and x values. Minimal y is based on y value of the bottom segment of the box. Those will be used later. For geometrical operations was used shapely. Specifically for defining polygon of the mask, line that will find where exactly it intersects with the polygon. To keep in account the posibility that there might exist multiple points on the line was used method bounds. Bounds returns the minimal and maximal x and y values of geometrical object located inside it. Based on those coordinates obtained using bounds attribute later is calculated the width of the rail, using formula for vector distance. The initial idea of esimating the distance purely of width of rail had a problem because the resulting distance was always too small, so to account for that, was used a constant by which variable representing real life width of one pixel of an image. This constant was chose by trial and error, knowing the approximate distance till the object on images. Problem might arise with different angle of the road, rendering this method less useful. After the aproximation of ration between one pixel and real life distance is calculated it is multiplied by the bottom part of the selected segment. To take first and second, second and third, and so on, element was used pairwise from itertools library of python that provides a lot of functions of this sort.
+
+\begin{lstlisting}[caption={Function to estimate distance of an object from camera},captionpos=t, label=lst:estimate]
+def estimate_distance(
+    mask: npt.NDArray,
+    box_bottom_y: int,
+    rail_gauge: float = 1.435,
+    split: int = 20,
+    constant: float = 3,
+) -> float:
+
+    min_y = box_bottom_y
+    max_y = mask[:, 1].max()
+    min_x = mask[:, 0].min()
+    max_x = mask[:, 0].max()
+    poly = sh.Polygon(mask)
+    distances = []
+    for y1, y2 in itertools.pairwise(np.linspace(max_y, min_y, split)):
+        line = sh.LineString([[min_x, y1], [max_x, y1]])
+        intersection = sh.intersection(poly, line)
+        bounds = intersection.bounds
+        width = math.sqrt(
+          (bounds[3] - bounds[1]) ** 2 + (bounds[2] - bounds[0]) ** 2
+        )
+        pixel_meter_ratio = rail_gauge / width * constant
+        if box_bottom_y >= y2:
+            distances.append((y1 - box_bottom_y) * pixel_meter_ratio)
+            break
+        distances.append((y1 - y2) * pixel_meter_ratio)
+
+    return sum(distances)
+\end{lstlisting}
+
+How it was noted Devcontainers extension is used to create reproductable environment. Image allowes to specify docker image from external repository or from a Dockerfile. Because the set up is relatively simple the image of the latest ubuntu version is used. How I said before Devcontainers allow to specify settings for the development environment. The only thing changed here is the addition of extensions for python, jupyter notebooks integration, gitlab and latex (which was used for writing the documentation). The user is set up to root. 
+
+\begin{lstlisting}[caption={Devcontainers file.},captionpos=t, label=lst:devcontainer]
+{
+	"name": "Detection",
+	"image": "docker.io/library/ubuntu:latest",
+
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-python.python", "ms-toolsai.jupyter", 
+				"james-yu.latex-workshop", "gitlab.gitlab-workflow"
+			]
+		}
+	},
+
+	"remoteUser": "root",
+	"postCreateCommand": "./.devcontainer/post_create.sh"
+}
+\end{lstlisting}
+
+And for installing all the necessary dependencies there was set up a post create script. There firstly variable DEBIAN\_FRONTEND is set to $noninteractive$. This is needed to supress timezone query from shell which will stop the script from being automated. Then the software database is updated, next command installs all the necessary software for processing images, version control and software-properties-common is installed to gain the ability to install ppa packages. This is necessary to be able to install older versions of python. After updating database python is installed and a new virtual environment is created. Virtual environment is necessary to separate development environment and the containers system, otherwise the lack of separation leads to conflicts between installed packages.
+
+\begin{lstlisting}[caption={Post container creation script.},captionpos=t, label=lst:postCreate]
+export DEBIAN_FRONTEND=noninteractive
+
+apt update
+apt install software-properties-common ffmpeg libsm6 libxext6 git -y
+add-apt-repository ppa:deadsnakes/ppa -y
+apt update
+apt install python3.10  python3.10-venv -y
+python3.10 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+\end{lstlisting}
+
+To train models ultralytics provides class YOLO that allows easy way of training using .train() method. Data is path do dataset. Name is the name of folder where training session information will be saved. Batch accepts different values, if it's a float then number of images in a batch will be calculated based on percentage of memory those images will take. Epoch set for how many epochs the training will be executing. Freeze allows to store part of parameters of pretrained model when fine-tuning it for different task, which allows to have better speed of training and higher generalizability. Save period allows to set how often plots are saved, for example in next code it is set to save plots after each 10 epochs. Hyperparameter tuning is done with very similarly but with aditional iterations parameter for number of iterations and space parameter for defining searching space (which hyper parameters to tune).
+
+\begin{lstlisting}[caption={Yolo training.},captionpos=t, label=lst:training]
+model = YOLO(f"yolo11n.pt")
+results = model.train(    
+    data=DATA_PATH.resolve(),
+    name=TRAIN_NAME,
+    batch=0.9,
+    epochs=300,
+    freeze=15,
+    save_period=10,
+)
+\end{lstlisting}
+
+To have constant access to information about training progress a library named ClearML was used. Yolo has native support of it. Each epoch's relevant information is saved in online platform for project with specified name in separate task entry which is also specified in .init method.
+
+\begin{lstlisting}[caption={YOLO initialize task for ClearML.},captionpos=t, label=lst:clearML]
+task = Task.init(
+  project_name="Object Detection", 
+  task_name=t.strftime("%H/%m/%d/%Y")
+)
+model = YOLO(f"yolo11s.pt")
+args = dict(
+    data=DATA_PATH.resolve(),
+    name=TRAIN_NAME,
+    batch=0.9,
+    epochs=300,
+    freeze=15,
+    save_period=10,
+)
+task.connect(args)
+results = model.train(**args)
+\end{lstlisting}
+
+For convenience of comparing different models a script was added that executes validation. It takes as comand line input, the path to trained model, path to dataset and output folder. All those are being sent as parameters to .val method. The default confusion matrix plot has poor readability so custom one is shown using seaborn and matplotlib library. Parameters are similar to previously mentioned ones. Aditional parameters were used such as project which specifies folder where all diff validation runs are saved and conf that specifies confidence. It's redundant because default confidence value, how was mentioned before, is 0.25.
+
+\begin{lstlisting}[caption={Cusom graphs.},captionpos=t, label=lst:customGraphs]
+result = model.val(
+    data=args.data,
+    name=name,
+    project=project_path.resolve(),
+    split=args.split,
+    conf=0.25
+)
+labels: list[str] = list(result.names.values())
+labels.append("background")
+heatmap = sn.heatmap(
+    result.confusion_matrix.matrix, 
+    annot=True, 
+    annot_kws={"size": 20}, 
+    xticklabels=labels, 
+    yticklabels=labels, 
+    cmap="crest", 
+    fmt=".2f", 
+)
+heatmap.set(xlabel="True", ylabel="Predicted")
+plt.show()
+\end{lstlisting}
+
+\subsection{Setting up the development environment}
+
+Firstly it is necessary to verify the presence of Docker. In case it is not present it could be installed following the tutorial from the official web page. The most common installation option is using Docker desktop. It allows to use different tools for containerization: Scout, Engine, Build, Compose, etc. But for this project all is necessary is Docker Engine. It is available in repository of majority of linux distributions, although in documentation of Docker it is recommended to add external repository to have access to the latest versions of the Docker Engine.
+
+Another prerequiesite is VSCode, the installation binary for Windows, Mac and Linux are available on official webiste. After VSCode was installed it is necessary to install extension named Dev Containers from the extensions panel (Fig. \ref{fig:devcontainer}).
+
+\begin{figure}[h]
   \centering
-  \includegraphics[width=0.4\textwidth]{../assets/documentation/segmentation/matrices-test.png}
-  \caption{Confusion matrices for model based on custom and external datasets: left and right respectively.}
-  \label{fig:matrices-test}
+  \includegraphics[width=\textwidth]{../assets/documentation/4-methodology/devcontainer.png}
+  \caption{Type of tasks.\cite{car, pose, semanticIstance}}
+  \label{fig:devcontainer}
 \end{figure}
 
-\begin{figure}
-  \centering
-  \includegraphics[width=0.25\textwidth]{../assets/documentation/obstacle_detection/matrix-obstacle-custom.png}
-  \caption{Confusion matrix for model trained on custom dataset.}
-  \label{fig:matrix-od}
-\end{figure}
+After it was installed it is necessary to open directory with the project in VSCode. Here you should be asked if you want to open the directory in container. You should select Yes. If option does not appear for some reason it is always possible to open VSCode command center and select command to open in container from there. As result the image with distribution will be fetched and built. After the image is built the container will open and post create script will start its execution. In the end you will have an environment ready for development.
 
-
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/metrics-seg.png}
-  \caption{Metrics for segmentation: left - model based on custom dataset, right - model based on external dataset.}
-  \label{fig:seg-metrics}
-\end{figure}
-
-Only after training the models I found out that by default YOLO applies own augmentation to the dataset, so models for segmentation were trained with aditional augmentation which was not intended. Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
-
-Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours),  I tried continuing from the finished model checkpoint.  However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart.  This effectively resets training progress every time. So there is no built in way to continue finished training. But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
-
-When it came to obstacle detection, at the start I tried to train a model using existing dataset\cite{externalObstacle}. But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one). Both models were compared on test sample from custom dataset.  While no identical image was used in train, validation and test samples; some of locations were very similar which might have given unfair advantage to model trained on custom dataset. To address this, we could collect test images from entirely different locations to better evaluate the model's performance. Another problem is small number of images available in test sample. Collecting and annotating more images containing rails will help create more realistic confusion matrices. Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
-
-While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious. Trained model has a problem with detecting obstacles (Fig. \ref{fig:matrix-od}) and specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}). If we look at batches (Fig. \ref{fig:batch}) it is clearly seen that model struggles the most with partially visible humans, especially at long distances. This means when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by precision (Fig. \ref{fig:od-metrics}).
-
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/metrics-od.png}
-  \caption{Metrics for obstacle detection: left - model based on custom dataset, right - model based on external dataset.}
-  \label{fig:od-metrics}
-\end{figure}
-
-Majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all. Which reflects positively on precision and recall of the model (Fig. \ref{fig:od-metrics}). So model based on external dataset is not even capable at detecting such distant obstacles. Because both datasets contain different number of different classes obstacles it's not that easy to do validation only custom dataset. Writing custom validator that would support this feature would be really useful for such case. This may be one of tasks for future research.
-
-\begin{figure}[hb]
-  \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/obstacle_detection/batch.png}
-  \caption{Example of a testing batch: left - annotations, right - predictions.}
-  \label{fig:batch}
-\end{figure}
-
-Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model. For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum;  with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware). All of this required time of 5 days to be executed. Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{yolo} Results of tuning are shown in next plot (Fig. \ref{fig:tune}). The best results are obtained at iteration 97 with fitness=0.3774.
-
-\noindent And the best values for hyperparameters are next:
-\begin{itemize}
-\item
-lr0: 0.00866
-\item
-lrf: 0.01043
-\item
-momentum: 0.83196
-\item
-weight\_decay: 0.0006
-\item
-warmup\_epochs: 3.71027
-\item
-warmup\_momentum: 0.63409
-\item
-box: 0.2
-\item
-cls: 0.50755
-\item
-dfl: 1.60365
-\end{itemize}
-
-This data may be later used to train a more robust obstacle detection model.
-
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/tune_fitness.png}
-  \caption{Hyper parameter tuning fitness.}
-  \label{fig:tune}
-\end{figure}
+After the necessary changes in the framework it might be necessary to build it, so the library is ready for distribution. For that in  the project file structure exists file pyproject.toml. There is described building tools (in case of this project setuptools was used) and other details, as library desription and name, author name version and dependencies. All of those could be changed by necesity.

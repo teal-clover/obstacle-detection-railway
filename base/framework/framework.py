@@ -191,9 +191,9 @@ def estimate_distance(
         width = sh.distance(point1, point2)
         pixel_meter_ratio = rail_gauge / width
         if box_bottom_y > y2:
-            distances.append((y1-box_bottom_y) * pixel_meter_ratio)
+            distances.append((y1 - box_bottom_y) * pixel_meter_ratio)
             break
-        distances.append((y1-y2)*pixel_meter_ratio)
+        distances.append((y1 - y2) * pixel_meter_ratio)
     # else:
     #     assert "Obstacle is higher or lower than detected rail!"
 
