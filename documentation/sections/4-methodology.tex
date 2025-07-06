@@ -37,7 +37,7 @@ The following augmentation settings were applied for each training sample of the
 
 The obstacle detection dataset has the same augmentation values for rotation and brightness, but additional blur with a value of 2.5px and noise is set to 0.1\%. The custom obstacle detection dataset was created by combining two existing datasets\cite{externalObstacle,externalObstacle1} from Roboflow, which had permissive licenses. Both datasets required tweaking of the annotated bounding boxes. They either had inconsistent bounding boxes that were too big or too small for the obstacle, or a lot of objects were not annotated at all. Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans. The second dataset had a problem with objects labeled as "Natural disaster"; they had images of flooded rails and rails with landslides on them. Because they did not have much in common to be generalized, these labels were deleted. Images containing only those labels were also deleted. Additionally, the second external obstacle detection dataset\cite{externalObstacle1} contains a lot of apparently AI-generated images of very low quality, often barely recognizable as animals. The least recognizable images of such nature were deleted, but I am considering completely removing such images in future work. A problem that both datasets have is different sizes of bounding boxes; sometimes they were too large or too small, which was addressed in the custom dataset.
 
-\subsection{Details about training}\label{details}
+\subsection{Details about model training and implemented code}\label{details}
 
 Before analyzing the performance of the model on the custom dataset, it is important to describe the metrics used for that. In order to calculate all the necessary metrics, it is necessary to find true/false positives and true/false negatives. For a box/mask to be a true positive, the prediction should pass a certain threshold of IoU (Intersection over Union). As the name suggests, it is calculated by dividing the area of intersection of ground truth boxes/masks and predicted boxes/masks by the area of union of those boxes/masks. The IoU value increases with the overlap between the ground truth and prediction boxes.
 
@@ -71,7 +71,7 @@ Another loss used by YOLO is the segmentation loss. For calculating the segmenta
 BCEWithLogitsLoss is basically a combination of BCELoss with a sigmoid function. The loss is calculated for each image in the batch.
 
 \begin{equation}
-Loss=-w(target \cdot \log(\frac{1}{1+e^{-pred}})+(1-target) \cdot \log(1-(\frac{1}{1+e^{-pred}})))
+Loss=-w(target \cdot \log(\frac{1}{1+e^{-pred}})+(1-target) \cdot \log(1-\frac{1}{1+e^{-pred}}))
 \label{eq:bceloss}
 \end{equation}
 

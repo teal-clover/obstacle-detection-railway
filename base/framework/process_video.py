@@ -12,14 +12,15 @@ image_path = assets_path / "images" / "demo.png"
 segmentation_model = YOLO(seg_path.resolve(), task="segment")
 obstacle_model = YOLO(obstacle_path.resolve(), task="detect")
 
-video_path = Path("../../assets/videos/mini-video.mp4")
+video_path = Path("../../assets/videos/video1.mp4")
 cap = cv2.VideoCapture(str(video_path))
-width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))  # float `width`
-height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))  # float `height`
+width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))  
+height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 fps = int(cap.get(cv2.CAP_PROP_FPS))
+
 # Define the codec and create VideoWriter object
-fourcc = cv2.VideoWriter.fourcc(*"MP4V")
-out = cv2.VideoWriter("test-video.mp4", fourcc, fps, (width, height))
+fourcc = cv2.VideoWriter.fourcc(*"XVID")
+out = cv2.VideoWriter("test-video.avi", fourcc, fps, (width, height))
 i = 0
 
 while cap.isOpened():

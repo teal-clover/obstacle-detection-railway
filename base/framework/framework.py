@@ -63,7 +63,6 @@ class Distance:
             self.rail_point1 = rail_point2
             self.rail_point2 = rail_point1
         self.rail_width = sh.distance(sh.Point(rail_point1), sh.Point(rail_point2))
-        print(self.distance, self.rail_width, self.distance / self.rail_width < ratio)
         self.is_danger = self.distance / self.rail_width < ratio
 
     def __get__(self) -> float:
@@ -117,12 +116,14 @@ def detect_obstacles(model: YOLO, img: npt.NDArray) -> npt.NDArray[np.float32]:
 
 
 def detect_railway(
-    model: YOLO, img: npt.NDArray, merge: bool = True
+    model: YOLO, img: npt.NDArray, merge: bool = False
 ) -> list[npt.NDArray]:
     """
     Detects railway area. Returns a list of points that represents polygon area of railway.
     """
     detection = model.predict(img)[0]
+    res = model.predict(img)
+    breakpoint()
     detection = detection.cpu()
     if not (detection.masks and detection.masks.xy):
         return []
@@ -170,7 +171,7 @@ def draw_masks_and_boxes(
 
 
 def estimate_distance(
-    mask: npt.NDArray, box_bottom_y: int, rail_gauge: float = 1.435, split: int = 10
+    mask: npt.NDArray, box_bottom_y: int, rail_gauge: float = 1.435, split: int = 10, constant: float = 3.0
 ) -> float:
     """
     Estimates distance in m based on rail width.
@@ -180,8 +181,8 @@ def estimate_distance(
     min_x = mask[:, 0].min()
     max_x = mask[:, 0].max()
     poly = sh.Polygon(mask)
+    poly = sh.make_valid(poly)
     distances = []
-    breakpoint()
     for y1, y2 in itertools.pairwise(np.linspace(max_y, min_y, split)):
         line = sh.LineString([[min_x, box_bottom_y], [max_x, box_bottom_y]])
         intersection = sh.intersection(poly, line)
@@ -189,11 +190,11 @@ def estimate_distance(
         point1 = sh.Point(bounds[0], bounds[1])
         point2 = sh.Point(bounds[2], bounds[3])
         width = sh.distance(point1, point2)
-        pixel_meter_ratio = rail_gauge / width
+        pixel_meter_ratio = rail_gauge / width * constant
         if box_bottom_y > y2:
-            distances.append((y1 - box_bottom_y) * pixel_meter_ratio)
+            distances.append((y1-box_bottom_y) * pixel_meter_ratio)
             break
-        distances.append((y1 - y2) * pixel_meter_ratio)
+        distances.append((y1-y2)*pixel_meter_ratio)
     # else:
     #     assert "Obstacle is higher or lower than detected rail!"
 
@@ -204,7 +205,7 @@ def draw_safety(
     image: npt.NDArray[np.float32], danger_label: str = "Danger!"
 ) -> npt.NDArray[np.float32]:
     height, width = image.shape[:2]
-    thickness = int((height + width) / (2 * 150))
+    thickness = int(width / 400)
     thickness = thickness if thickness > 0 else 2
     image = image.copy()
     label = danger_label
@@ -342,9 +343,10 @@ def process(
     img = draw_masks_and_boxes(masks, np.array(boxes), image)
     for distance in distances:
         img = distance[0].draw_distance(img)
+        print("Distance from rail (in pixels): ", distance[0].distance)
     if any(distance[0] for distance in distances):
         img = draw_safety(img)
-    print([distance[1] for distance in distances])
+    print("Estimated distances: ", [round(float(distance[1]), 2) for distance in distances])
     return img
 
 
@@ -352,11 +354,12 @@ if __name__ == "__main__":
     assets_path = Path("../../assets/")
     seg_path = assets_path / "models/seg-custom.pt"
     obstacle_path = assets_path / "models/obs-custom.pt"
-    image_path = assets_path / "images" / "error.png"
+    image_path = assets_path / "images" / "demo.png"
     segmentation_model = YOLO(seg_path.resolve())
     obstacle_model = YOLO(obstacle_path.resolve())
     image = np.array(cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB))
 
+    breakpoint()
     result_image = process(image, segmentation_model, obstacle_model)
     plt.imshow(result_image)
     plt.show()

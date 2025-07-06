@@ -1,4 +1,4 @@
-\documentclass[a4paper,12pt]{extarticle}
+\documentclass{article}
 
 % Packages
 \usepackage{graphicx}
@@ -10,7 +10,10 @@
 \usepackage{subcaption}
 \usepackage{listings}
 \usepackage{caption}
+\usepackage[english,romanian]{babel}
 \usepackage{subfiles} % Best loaded last in the preamble
+
+\usepackage{best_roai_thesis_awards_2025}
 % \usepackage{xcolor}
 % Styles
 % \definecolor{backcolour}{rgb}{0.95,0.95,0.92}
@@ -37,9 +40,11 @@
 \textheight=9.0in
 \headsep=0.25in
 
-\title{ Computer vision system for obstacle detection on railways }
+\title{ Railway Obstacle Detection Using Computer Vision (Detectarea obstacolelor pe calea ferată prin procesarea imaginilor)}
+% \title{}
 \author{ Ivan Nikolaiesku }
-% \date{\today}
+% \author{}
+\date{}
 
 % Keywords command
 \providecommand{\keywords}[1]
@@ -47,16 +52,112 @@
   \small	
   \textbf{\textit{Keywords---}} #1
   }
-  
+\addto\captionsromanian{\renewcommand{\contentsname}{Contents}}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\refname}{Bibliography}
+
+
+\renewcommand{\includegraphics}[2][]{}
+\renewcommand{\cite}{}{}{}{}
+\usepackage{caption}
+\captionsetup{labelformat=empty, textformat=empty, list=no}
+% \DeclareCaptionFormat{empty}{}
 \begin{document}
 \setstretch{1.25}
-\maketitle
+% \maketitle
+% \begin{titlepage}
+%     \centering
+%     {\Large \textbf{Universitatea „Ștefan cel Mare” din Suceava} \par}
+%     {\large Știința și Ingineria Calculatoarelor \par}
+%     \vspace{3cm}  % Space before the title
+%     {\Huge \bfseries Railway Obstacle Detection Using Computer Vision  \par}
+%     \vspace{1cm}
+%     {\Huge \bfseries Detectarea obstacolelor pe calea ferată prin procesarea imaginilor \par}
+%     \vspace{2cm}
+    
+%     {\Large Ivan Nikolaiesku \par}
+%     \vspace{1cm}
+    
+%     {\large Îndrumător: Stefan-Gheorghe PENTIUC \par}
+%     \vfill
+    
+%     % Bottom of the page
+%     {\large Suceava - 2025 \par}
+% \end{titlepage}
 
-\begin{abstract}
-Was analyzed current state of obstacle detection for railways. Were created custom datasets from different datasets with Creative Commons licenses. The datasets were cleaned and reorganized to improve bounding boxes and segmentation masks, which were often drawn inconsistently. The ability of hyperparameter tuning by the YOLO11 detection model was explored. For danger estimation, a library that uses prediction boxes obtained from fine-tuned YOLO11 models was implemented. The presence of danger is detected based on the proportion between rail width and distance to the rail. If that distance is shorter than the width of the rail, it is considered a dangerous distance. Alongside other functions was added function for estimating the distance till object from the camera. Also was implemented a script was implemented for converting RawPed dataset to YOLO format, although, in the end, the dataset wasn't used  of the training.
-\end{abstract}
 
-\keywords{obstacle detection, railway segmentation, YOLO, deep learning}
+% \pagebreak
+
+% \tableofcontents
+
+% \section*{Cuprins}
+
+% \begin{itemize}
+%     \item 1 Rezumat \dotfill 2
+%       \begin{itemize}
+%         \item 1.1 Recunoștințe \dotfill 2
+%     \end{itemize}
+
+%     \item 2 Introducere \dotfill 4
+%     \item 3 Obiective și subiect \dotfill 7
+%     \item 4 Starea actuală a cercetărilor \dotfill 8
+%     \item 5 Metodologie \dotfill 13
+%     \begin{itemize}
+%         \item 5.1 Seturi de date \dotfill 15
+%         \item 5.2 Detalii despre antrenarea modelului și codul implementat \dotfill 17
+%         \item 5.3 Configurarea mediului de dezvoltare \dotfill 28
+%     \end{itemize}
+%     \item 6 Rezultate \dotfill 29
+%     \item 7 Concluzii \dotfill 35
+% \end{itemize}
+
+% \pagebreak
+
+% \section*{Rezumat}
+
+% A fost analizată starea actuală a detecției obstacolelor pentru căile ferate. Cele mai populare seturi de date pentru această sarcină au fost descrise, împreună cu problemele legate de cele mai utilizate dispozitive pentru înregistrarea mediului pentru detectarea obstacolelor (care, până acum, a fost camera obișnuită datorită prețului său comparativ cu alte opțiuni). Alte opțiuni, cum ar fi Lidar și laserele, au fost de asemenea menționate. Au fost create seturi de date personalizate din diferite seturi de date cu licențe Creative Commons.
+
+% Platforma Roboflow a fost explorată pentru crearea, editarea și partajarea seturilor de date. Aceasta reprezintă echivalentul GitHub-ului, dar pentru seturi de date, cu o aplicație web adaptată pentru anotarea seturilor de date. Seturile de date au fost curățate și reorganizate pentru a îmbunătăți casetele de delimitare și măștile de segmentare, care erau adesea desenate inconsistent. A fost explorată capacitatea de ajustare a hiperparametrilor modelului de detecție YOLO11.
+
+% Tipurile de modele disponibile după sarcină și mărime pentru YOLO11 au fost descrise în detaliu. Diferențele de viteză și calitate pentru detecții folosind diferite versiuni de YOLO au fost prezentate. Articolele analizate erau fie bazate pe YOLO4 și YOLO5, fie le utilizau direct pentru detecție sau comparație cu alte modele. Până la data curentă, au fost lansate versiuni mai noi de YOLO, YOLO12 fiind lansat în timpul dezvoltării proiectului, deci a fost omis.
+
+% Pentru estimarea pericolului, a fost implementată o bibliotecă care utilizează casete de predicție obținute din modele YOLO11 finisate. Prezența pericolului este detectată pe baza proporției dintre lățimea șinei și distanța până la șină. Dacă această distanță este mai mică decât lățimea șinei, este considerată o distanță periculoasă.
+
+% Articolele analizate au explorat în principal fie capabilitățile senzorilor de a estima distanța de la cameră la obiect, fie, în cazul unui articol, un model de învățare profundă pentru acest scop. Prin urmare, a fost propus un algoritm numeric pentru estimarea acelei distanțe. Acesta împarte linia care merge de la punctul cel mai îndepărtat la punctul cel mai apropiat într-un număr specificat de secțiuni. Presupunând că raportul înălțimii unui pixel la înălțimea reală va fi egal cu lățimea unui pixel la lățimea reală înmulțită cu o constantă.
+
+% În plus, a fost implementat un instrument pentru convertirea setului de date RawPed în format YOLO, deși, în final, setul de date nu a fost utilizat pentru antrenare.
+
+% \subsection*{Recunoștințe}
+% Doresc să îmi exprim mulțumirile către consilierul meu, Stefan-Gheorghe Pentiuc, pentru recomandările privind îmbunătățirea proiectului și a documentației, și pentru ideea de a estima distanța până la obstacol.
+
+% Aș dori, de asemenea, să îl mulțumesc pe Eugen Dodiu pentru ideea proiectului și pentru o explicație detaliată a beneficiilor și necesității comerciale a proiectului, și pentru accesul la Jetson Kit și la tot hardware-ul necesar pentru a antrena și testa modelele.
+
+% De asemenea, doresc să o mulțumesc pe Alina Nikolaiesku pentru contribuția sa în anotarea majorității imaginilor din seturile de date personalizate.
+
+% Modelul de limbaj al Mistral AI a fost utilizat pentru corectarea problemelor de gramatică, ortografie și stil din teză. A fost utilizat și pentru traducerea în limba română.
+
+\section{Abstract}
+
+The current state of obstacle detection for railways was analyzed. The most popular datasets for this task were described, along with the issues related to the most commonly used devices for recording the environment for obstacle detection (which, by far, has been the regular camera due to its price compared to other options). Other options, such as Lidar and lasers, were also mentioned. Custom datasets were created from different datasets with Creative Commons licenses.
+
+The platform Roboflow was explored for creating, editing, and sharing datasets. It represents the equivalent of GitHub but for datasets, with a web application tailored for dataset annotation. The datasets were cleaned and reorganized to improve bounding boxes and segmentation masks, which were often drawn inconsistently. The ability of hyperparameter tuning by the YOLO11 detection model was explored.
+
+The available model types by task and size for YOLO11 were described in detail. The speed and quality differences for detections using different versions of YOLO were presented. The analyzed articles were either based on YOLO4 and YOLO5 or directly used them for detection or comparison with other models. Up to the current date, newer versions of YOLO have been released, with YOLO12 being released during the development of the project, so it was omitted.
+
+For danger estimation, a library that uses prediction boxes obtained from fine-tuned YOLO11 models was implemented. The presence of danger is detected based on the proportion between rail width and distance to the rail. If that distance is shorter than the width of the rail, it is considered a dangerous distance.
+
+The analyzed papers primarily explored either the sensor capabilities of estimating the distance between the camera and the object or, in the case of one paper, a deep learning model for this goal. Therefore, a numerical algorithm for estimating that distance was proposed. It divides the line that goes from the farthest point to the closest point into a specified number of sections. Assuming that the ratio of the height of one pixel to the real-life height will be equal to the width of one pixel to the real-life width multiplied by a constant.
+
+Additionally, a tool for converting the RawPed dataset to YOLO format was implemented, although, in the end, the dataset was not used for training.
+
+\subsection{Acknowledgements}
+I want to express my thanks to my advisor, Stefan-Gheorghe Pentiuc, for providing recommendations on how to improve the project and documentation, and for providing the idea of how to estimate the distance to the obstacle.
+
+I would also like to thank Eugen Dodiu for providing the idea for the project and a detailed explanation of the benefits and commercial necessity of the project, and for giving access to the Jetson Kit and all necessary hardware in order to train and test the models.
+
+I also want to thank Alina Nikolaiesku for her contribution in annotating most of the images from the custom datasets.
+
+Mistral AI's LLM was used to fix grammar, spelling, and style-related issues in the thesis. It was also used for translation into Romanian.
 
 \subfile{sections/1-introduction.tex}
 \subfile{sections/2-objectives_and_topics.tex}
@@ -80,18 +181,9 @@ Such a model can be accompanied by an algorithm to estimate the size of an obsta
 
 As a result, this library could be tested in real-life settings on a test ride on a train.
 
-\vspace{12pt}
-
-\section*{Acknowledgements}
-
-I want to express thanks to my advisor, Stefan-Gheorghe Pentiuc, for providing recommendations on how to improve the project and documentation and providing the idea of how to estimate the distance to the obstacle.
-I would also like to thank Eugen Dodiu for providing the idea for the project and a detailed explanation about the benefits and commercial necessity of the project, and for giving access to the Jetson Kit and all necessary hardware in order to train and test the models.
-I also want to thank Alina Nikolaiesku for her contribution in annotating most of the images from the custom datasets.
-Mistral AI's LLM was used to fix grammar, spelling and style-related issues of the thesis.
-
-\vspace{12pt}
+% \vspace{12pt}
 
 %--/Paper--
-\bibliographystyle{unsrt}
-\bibliography{bib}
+% \bibliographystyle{unsrt}
+% \bibliography{bib}
 \end{document}
