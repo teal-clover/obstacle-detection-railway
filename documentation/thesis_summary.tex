@@ -1,43 +1,27 @@
 \documentclass{article}
-
 % Packages
 \usepackage{graphicx}
-% \usepackage[figuresonly,nolists,nomarkers]{endfloat}
 \usepackage{hyperref}
 \usepackage{enumitem}
 \usepackage{subcaption}
 \usepackage{listings}
 \usepackage{caption}
-
-\usepackage{best_roai_thesis_awards_2025}
-\setlist[itemize]{noitemsep} 
+% \usepackage{best_roai_thesis_awards_2025}
+% to compile a final version
+\usepackage[final]{best_roai_thesis_awards_2025}
+\title{ Railway Obstacle Detection Using Computer Vision (Detectarea obstacolelor pe calea ferată prin procesarea imaginilor)}
 
 \begin{document}
-
+\maketitle
 \begin{abstract}
-Was analyzed current state of obstacle detection for railways.
-Custom datasets were created from different datasets with creative commons license.
-Datasets were cleared and reorganized, to improve bounding boxes and segmentation masks that often were drawn inconsistently.
-Was explored the ability of hyperparameter tuning by YOLO11 detection model.
-For danger estimation was implemented a library that uses prediction boxes obtained from fine-tuned YOLO11 models.
-Presence of danger is being detected based on proportion between rail width and distance to that rail.
-If that distance is shorter than width of rail, then it's considered to be a dangerous distance.
-Was also implemented an algorithm for estimating distance from obstacle till camera.
-
+The current state of obstacle detection for railways was analyzed. Custom datasets were created from different datasets with Creative Commons licenses. These datasets were cleared and reorganized to improve bounding boxes and segmentation masks that were often inconsistently drawn. The ability of hyperparameter tuning by the YOLO11 detection model was explored. For danger estimation, a library was implemented that uses prediction boxes obtained from fine-tuned YOLO11 models. The presence of danger is detected based on the proportion between rail width and the distance to that rail. If this distance is shorter than the width of the rail, it is considered a dangerous distance. An algorithm for estimating the distance from an obstacle to the camera was also implemented.
 \end{abstract}
-
-
-% {
-%   Keywords: obstacle detection, railway segmentation, yolo, deep learning
-% }
-
+% Keywords: obstacle detection, railway segmentation, yolo, deep learning
 % % Optional TOC
 % \tableofcontents
 % \pagebreak
-
 \section{Introduction}
-
-Railway accidents pose a significant risk to human life. In cases involving inanimate objects, such accidents can result in substantial financial losses for repairs or endanger passenger lives. From 2010 until the end of the COVID-19 pandemic, there was a significant decrease in railway accidents. The increase in the number of such accidents could be attributed to the rise in social activities at the end of the pandemic, which increased the mobility of EU citizens. This is shown in fig. \ref{fig:eu-stat-years}.
+Railway accidents pose a significant risk to human life. In cases involving inanimate objects, such accidents can result in substantial financial losses for repairs or endanger passenger lives. From 2010 until the end of the COVID-19 pandemic, there was a significant decrease in railway accidents. The increase in the number of such accidents could be attributed to the rise in social activities at the end of the pandemic, which increased the mobility of EU citizens. This is shown in Figure \ref{fig:eu-stat-years}.
 
 \begin{figure}[h]
 \centering
@@ -46,99 +30,79 @@ Railway accidents pose a significant risk to human life. In cases involving inan
 \label{fig:eu-stat-years}
 \end{figure}
 
-Romania ranks 4th in the number of such accidents, with 119 recorded in 2023. It is preceded by Germany, Poland, and France, and followed by Italy. The majority of such accidents are caused by "rolling stock in motion." Eurostat describes such accidents as those in which a certain number of people have been hit by an attached or detached part of a train. \cite{euGlosRoll} What is interesting is that the definition considers people who had fallen out of the train or were hit by an object on the train as victims of such accidents. This is followed by "level crossing" accidents. In this case, Eurostat defines these as accidents that happen at crossings between the railway and any kind of road, even footpaths, and involve a vehicle or a person passing such a road. \cite{euGlosLevel} A smaller number of accidents involve direct train collisions, amounting to 8 people injured in the same year.
+Romania ranks 4th in the number of such accidents, with 119 recorded in 2023. It is preceded by Germany, Poland, and France, and followed by Italy. The majority of such accidents are caused by "rolling stock in motion." Eurostat describes such accidents as those in which a certain number of people have been hit by an attached or detached part of a train. \cite{euGlosRoll} Interestingly, the definition considers people who had fallen out of the train or were hit by an object on the train as victims of such accidents. This is followed by "level crossing" accidents. In this case, Eurostat defines these as accidents that happen at crossings between the railway and any kind of road, even footpaths, and involve a vehicle or a person passing such a road. \cite{euGlosLevel}. A smaller number of accidents involve direct train collisions, amounting to 8 people injured in the same year.
 
-This resulted in the necessity of investigating the possibility of implementing a system for detecting such obstacles. There exist some datasets for such tasks, like RailSem for semantic segmentation and RawPed for detecting pedestrians on railways. Both of them contain images and annotations of license that does not allow commercial use. For RawPed it is true for entire dataset, for RailSem19 it is true for a part of it.
-Because breaks for trains generally require build up of pressure implementing such system would give warning to train conductor so he later if obstacle confirmed can do it faster.
+This resulted in the necessity of investigating the possibility of implementing a system for detecting such obstacles. There exist some datasets for such tasks, like RailSem for semantic segmentation and RawPed for detecting pedestrians on railways. Both of them contain images and annotations of a license that does not allow commercial use. For RawPed, it is true for the entire dataset; for RailSem19, it is true for a part of it.
 
-To assist in future developments for solving such problems, this paper proposes a library consisting of a collection of functions and models that can identify objects near railways that represent potential obstacles and calculate whether they represent an actual obstacle based on the distance from the object to the detected railways. It also contains a function to estimate the distance between the camera and the obstacle. The object detection model can identify three types of obstacles: animals, persons, and rocks. Because the library includes people as a potentially detected class, it can assist in detecting and warning about people crossing the rail in unauthorized places which covers the level crossing and part of rolling stock in motion accidents, because the library allows to define ration between distance from rails and railway width that would be considered dangerous. This simplifies future development of a system to alert the train conductor when an obstacle is detected.
+Because breaks for trains generally require a build-up of pressure, implementing such a system would give a warning to the train conductor so he can do it faster if the obstacle is confirmed.
 
-So the main contributions are:
+To assist in future developments for solving such problems, this paper proposes a library consisting of a collection of functions and models that can identify objects near railways that represent potential obstacles and calculate whether they represent an actual obstacle based on the distance from the object to the detected railways. It also contains a function to estimate the distance between the camera and the obstacle. The object detection model can identify three types of obstacles: animals, persons, and rocks. Because the library includes people as a potentially detected class, it can assist in detecting and warning about people crossing the rail in unauthorized places, which covers level crossing and part of rolling stock in motion accidents, because the library allows defining a ratio between distance from rails and railway width that would be considered dangerous. This simplifies the future development of a system to alert the train conductor when an obstacle is detected.
+
+The main contributions are:
 \begin{itemize}
-\item
-Trained object detection model.
-\item
-Trained railway segmentation model.
-\item
-Written algorithm to estimate distance from obstacle till the camera.
-\item
-Danger estimation based on distance from rails.
-\item
-All above combined in a single python library.
+\item Trained object detection model.
+\item Trained railway segmentation model.
+\item Written algorithm to estimate distance from obstacle to the camera.
+\item Danger estimation based on distance from rails.
+\item All above combined in a single Python library.
 \end{itemize}
-
 \section{Related work}
 
-For the task of detecting obstacles there have been different approaches. Guan et al. (2022) implemented a framework for detecting obstacles that consists of three modules. \cite{guan} First module uses BING (binarized normed gradient) model to detect multiple regions with potential obstacles. Then some of these regions are merged.  In algorithm proposed by this authors detection is done on these regions. Authors used YOLOv4-tiny model with custom backbone.  This allowed authors to increase speed of detection, especially on CPUs. After this authors implemented custom postprocessing to remove redundant bounding boxes and combine overlapping ones. Authors collected custom dataset, no link to it was provided.
+For the task of detecting obstacles, there have been different approaches. Guan et al. (2022) implemented a framework for detecting obstacles that consists of three modules \cite{guan}. The first module uses the BING (binarized normed gradient) model to detect multiple regions with potential obstacles. Then some of these regions are merged. In the algorithm proposed by the authors, detection is done on these regions. The authors used the YOLOv4-tiny model with a custom backbone. This allowed the authors to increase the speed of detection, especially on CPUs. After this, the authors implemented a custom post-processing to remove redundant bounding boxes and combine overlapping ones. The authors collected a custom dataset, but no link to it was provided.
 
-In other paper Brucker et al. (2023) proposed more robust implementation for detecting obstacles. \cite{brucker} They created a segmentation model that classifies each pixes either as railway or background. Then comparing to ground truth obtained through maps in combination with GPS, authors say that each pixel that is classified as background but in fact is railway will represent an obstacle. Authors used RailSem in combination with images of potential obstacles from PascalVoc to test their approach. Authors also proposed second method of detecting obstacles. The idea is similar to first one, using generative model authors generate image without obstacles. Then using semantic difference authors find where obstacles are located.
+In another paper, Brucker et al. (2023) proposed a more robust implementation for detecting obstacles \cite{brucker}. They created a segmentation model that classifies each pixel either as railway or background. Then, compared to the ground truth obtained through maps in combination with GPS, the authors say that each pixel that is classified as background but is actually railway will represent an obstacle. The authors used RailSem in combination with images of potential obstacles from PascalVoc to test their approach. The authors also proposed a second method of detecting obstacles. The idea is similar to the first one, where a generative model is used to generate an image without obstacles. Then, using semantic difference, the authors find where obstacles are located.
 
-Ristić-Durrant et al. (2021) made a review paper for methods of detecting obstacles on railway. \cite{durrant} They separated those methods into traditional computer vision algorithms, where features are extracted manually by the authors of code and deep learning ones, which learn features automatically which simplifies development process. For detecting the railway itself both type of algorithms were often mentioned. For traditional CV algorithms geometrical proprieties of the rail were used, like constant distance between rails on railway or sharp edges which provides large image gradient. Such features were used in some reviewed papers to obtain bird eye view of rail from perspective image using Inverse Projective Mapping. Histogram of Oriented Gradients (HOG), Hough transform and Canny edge detection were used to detect the edges by some authors. Some authors managed to apply dynamic programming methods to detect rails. For noise filtering Gabor wavelets and Difference of Gaussian (DoG) were mentioned. In a paper reviewed by authors similar problem was resolve by developing Structure from Motion pipeline. One paper used statistical analysis to identify rails. For detecting obstacles some authors save reference images that are later compared with input stream, and using background subtraction on images with similar location, the obstacle is found. In another paper authors use Principal Components Analysis to calculate Euclidean distances between original image and recovered one. Strong part of such methods is their ability to detect any type of obstacle. For distance estimation in one paper authors reformulated distance as solution of perspective to point problem, but authors take in account only short distances of 50 m (with margin of error of 1.2 m). Other methods that involve tradition CV algorithms either just estimate the distance till which their algorithm is capable of detecting obstacles or use specialized sensors, like laser range finder. Another paper that considers distance estimation is deep learning model named DisNet that estimates distance based on bounding boxes.  Deep learning methods mainly involve collect datasets and applying modifications to model to improve it for specific task of detecting obstacles. For railway segmentation SegNet and ResNet50 were the most popular.  For obstacle detection Faster R-CNN and YOLO are the most often cited, but papers without specific model used as backbone, also were mentioned. Regular cameras are the most used among all authors but papers which describe the use of Lidar and thermal cameras are also present.
+Ristić-Durrant et al. (2021) created a review paper for methods of detecting obstacles on railways \cite{durrant}. They separated those methods into traditional computer vision algorithms, where features are extracted manually by the authors of the code, and deep learning ones, which learn features automatically, simplifying the development process. For detecting the railway itself, both types of algorithms were often mentioned. For traditional CV algorithms, geometrical properties of the rail were used by some authors, proprieties like the constant distance between rails on a railway or sharp edges which provide large image gradients. Such features were used in some papers reviewed by Ristić-Durrant to obtain a bird's eye view of the rail from a perspective image using Inverse Projective Mapping. Histogram of Oriented Gradients (HOG), Hough transform, and Canny edge detection were used to detect the edges by some authors. Some authors managed to apply dynamic programming methods to detect rails. For noise filtering, Gabor wavelets and Difference of Gaussian (DoG) were mentioned. In a paper reviewed by the authors, a similar problem was resolved by developing a Structure from Motion pipeline. One paper used statistical analysis to identify rails. For detecting obstacles, some authors save reference images that are later compared with an input stream, and using background subtraction on images with similar locations, the obstacle is found. In another paper, the authors use Principal Components Analysis to calculate Euclidean distances between the original image and the recovered one. The strong part of such methods is their ability to detect any type of obstacle. For distance estimation, in one paper, the authors reformulated distance as a solution of perspective to point problem, but the authors take into account only short distances of 50 m (with a margin of error of 1.2 m). Other methods that involve traditional CV algorithms either just estimate the distance within which their algorithm is capable of detecting obstacles or use specialized sensors, like laser range finders. Another paper that considers distance estimation is a deep learning model named DisNet that estimates distance based on bounding boxes. Deep learning methods mainly involve collecting datasets and applying modifications to the model to improve it for the specific task of detecting obstacles. For railway segmentation, SegNet and ResNet50 were the most popular. For obstacle detection, Faster R-CNN and YOLO were the most often cited, but papers without a specific model used as a backbone were also mentioned. Regular cameras are the most used among all authors, but papers which describe the use of Lidar and thermal cameras are also present.
 
-In their work Chen et al (2025) created a model with custom neck that was able to do both segmentation and obstacle detection with showed itself useful for generalizability of the model. \cite{chen} The backbone was based on YOLO. Because it has the task of segmentation it is harder to use detected rails to estimate danger level base on distance, and they had to resort to using a constant to compare calculated distance from rails. Which is not that useful at larger distances.
+In their work, Chen et al. (2025) created a model with a custom neck that was able to do both segmentation and obstacle detection, which proved useful for the generalizability of the model \cite{chen}. The backbone was based on YOLO. Because it has the task of segmentation, it is harder to use detected rails to estimate the danger level based on distance, and they had to resort to using a constant to compare calculated distance from rails. This is not useful at larger distances.
 
-To summarize, majority of articles developed own models, in a lot of cases based on older YOLO versions. The wast majority of them lack the way to estimate distance from camera, or use an entire neural network to do that, which might be suboptimal.
+To summarize, the majority of articles developed their own models, in many cases based on older YOLO versions. The vast majority of them lack a way to estimate the distance from the camera or use an entire neural network to do that, which might be suboptimal.
 
 \section{Approach}
 
-Roboflow was used to create and edit datasets. 
-This platform allows easy development and sharing of datasets, it even supports training and deployment of own models.
-Deployment functionality isn't that important because models for this project are expected to work on edge devices, like Jetson Kit, without connection to internet doing time dependent tasks.
-But even in that case it allows easy way of testing model at the moment the page of dataset was opened, alongside with seeing metrics such as recall, precision and mAP (represents area between recall-precision curve).
+Roboflow was used to create and edit datasets. This platform allows easy development and sharing of datasets; it even supports training and deployment of own models. Deployment functionality isn't that important because models for this project are expected to work on edge devices, like Jetson Kit, without a connection to the internet, performing time-dependent tasks. But even in that case, it allows an easy way of testing the model at the moment the page of the dataset was opened, alongside seeing metrics such as recall, precision, and mAP (represents the area between the recall-precision curve). The platform comes in the form of two web applications; the first is Universe, which allows posting and working with datasets in a similar fashion to GitHub. Datasets can be forked or cloned. After those actions, the App side of the platform is opened. Here, all personal projects can be accessed, and here different datasets can be merged together. While merging allows combining two datasets easily, the problem of dealing with inconsistent labels still remains. But this platform provides solutions for such problems, too. Dataset labels can be easily edited in settings. Here, labels can be added, renamed, or removed. The function that was extensively used for creating a custom obstacle detection dataset from two datasets found in the Universe section of the platform.
 
-The platform comes in form of two web applications, first is Universe that allows to post datasets and work with them in similar fashion to GitHub.
-Datasets can be forked or cloned. After those actions the App side of platform is opened.
-Here all personal projects can be accessed, and here different datasets can be merged together.
-While merging allows to combine two datasets easily, the problem of dealing with inconsistent labels still remains.
-But this platform provides solutions for such problems, too.
-Dataset labels can be easily edited in settings. Here labels can be added, renamed of removed.
-Function that was extensively used for creating custom obstacle detection dataset from two datasets found in Universe section of the platform.
+For baseline was selected a dataset from Roboflow Universe. \cite{externalSeg} A random combination of each augmentation transformation is applied to each image, generating three images for each sample. In total, this amounts to 16,710 images for the training set of the external dataset for segmentation. The external segmentation dataset had a lot of imperfections. For example, often a few different rails were annotated as being a single object. From two railways, only one was annotated. And in some cases, a single rail was annotated as multiple railways. Also, it was noticed that in the external dataset, the images were too noisy and had too much rotation applied to them, which did not align with the settings specified on the Roboflow platform. This means the author used images that were already augmented and further applied augmentation to them, which resulted in a dataset not very close to real-life scenarios. This resulted in the necessity of creating own dataset with better control over the images used for annotation.
 
-A random combination of each augmentation transformation is applied to each image, generating three images for each sample. In total, this amounts to 16,710 images for the training set of the external dataset for segmentation. The external segmentation dataset had a lot of imperfections. For example, often a few different rails were annotated as being a single object. From two railways, only one was annotated. And in some cases, a single rail was annotated as multiple railways. Also, I noticed that in the external dataset, the images were too noisy and had too much rotation applied to them, which did not align with the settings specified on the Roboflow platform. This means the author used images that were already augmented and further applied augmentation to them, which resulted in a dataset not very close to real-life scenarios. This resulted in the necessity of creating our own dataset with better control over the images used for annotation.
-
-Images for the custom segmentation dataset \cite{customSeg} were found in the Universe section of Roboflow. \cite{externalSeg} At the time of running experiments, there were 200 annotated images in the dataset. Augmentation functionality was used in order to increase this amount. All images of the custom dataset were scaled to a size of 640x640. The model was trained for 10 hours, which resulted in 300 epochs.
-
-The following augmentation settings were applied for each training sample of the custom segmentation dataset:
-
+Images for the custom segmentation dataset were found in the Universe section of Roboflow. Images were selected based on the license of the dataset. At the time of running experiments, there were 200 annotated images in the dataset. Augmentation functionality was used to increase this amount. All images of the custom dataset were scaled to a size of 640x640. The model was trained for 10 hours, which resulted in 300 epochs. The following augmentation settings were applied for each training sample of the custom segmentation dataset:
 \begin{itemize}
 \item Rotation: Between -15° and +15°
 \item Brightness: Between -10\% and +10\%
 \item Noise: Up to 1.81\% of pixels
 \end{itemize}
 
-The obstacle detection dataset has the same augmentation values for rotation and brightness, but additional blur with a value of 2.5px and noise is set to 0.1\%. The custom obstacle detection dataset was created by combining two existing datasets\cite{externalObstacle,externalObstacle1} from Roboflow, which had permissive licenses. Both datasets required tweaking of the annotated bounding boxes. They either had inconsistent bounding boxes that were too big or too small for the obstacle, or a lot of objects were not annotated at all. Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans. The second dataset had a problem with objects labeled as "Natural disaster"; they had images of flooded rails and rails with landslides on them. Because they did not have much in common to be generalized, these labels were deleted. Images containing only those labels were also deleted. Additionally, the second external obstacle detection dataset\cite{externalObstacle1} contains a significant number of apparently AI-generated images of very low quality, often barely recognizable as animals. The least recognizable images of such nature were deleted, but I am considering completely removing such images in future work. A problem that both datasets have is different sizes of bounding boxes; sometimes they were too large or too small, which was addressed in the custom dataset.
+The obstacle detection dataset has the same augmentation values for rotation and brightness, but an additional blur with a value of 2.5px and noise is set to 0.1\%. The custom obstacle detection dataset was created by combining two existing datasets \cite{externalObstacle,externalObstacle1} from Roboflow, which had permissive licenses. Both datasets required tweaking of the annotated bounding boxes. They either had inconsistent bounding boxes that were too big or too small for the obstacle, or a lot of objects were not annotated at all. Both datasets had overlapping labels, meaning labels present in both datasets: animals, humans. The second dataset had a problem with objects labeled as "Natural disaster"; they had images of flooded rails and rails with landslides on them. Because they did not have much in common to be generalized, these labels were deleted. Images containing only those labels were also deleted. Additionally, the second external obstacle detection dataset \cite{externalObstacle1} contains a significant number of apparently AI-generated images of very low quality, often barely recognizable as animals. The least recognizable images of such nature were deleted, but I am considering completely removing such images in future work. A problem that both datasets have is different sizes of bounding boxes; sometimes they were too large or too small, which was addressed in the custom dataset.
 
-As method of detecting if object is in danger zone a simple algorithm was written. Firstly two models are being applied to the image. As result bounding boxes and segmentation masks are obtained. This are being later drawn using OpenCV. Then the intersection between the line that goes from left to right side of the image, on which bottom line of the box lays, is used to find intersection between polygon mask. As result two points are expected to be obtained. Segment that is represented by those two points will be used as reference for calculating the danger. If line is at the distance that is smaller that the width of the rail, then it's presumed to be dangerous, otherwise it's safe. Example of this in work can be seen on next photo (Fig. \ref{fig:frame}) where green represent distance from rails to obstacle and red line width of the rail at the point near which the obstacle is the closest.  At the top right corner of the image output of the code is show. For each obstacle firstly the distance to obstacles is being printed and then boolean value that respond to question if this distance is smaller than width of rail.
+As a method of detecting if an object is in a danger zone, a simple algorithm was written. Firstly, two models are applied to the image. As a result, bounding boxes and segmentation masks are obtained. These are later drawn using OpenCV. Then, the intersection between the line that goes from the left to the right side of the image, on which the bottom line of the box lays, is used to find the intersection between polygon masks. As a result, two points are expected to be obtained. The segment that is represented by those two points will be used as a reference for calculating the danger. If the line is at a distance that is smaller than the width of the rail, then it is presumed to be dangerous; otherwise, it is safe. An example of this in work can be seen in the next photo (Figure \ref{fig:frame}), where green represents the distance from rails to the obstacle and the red line represents the width of the rail at the point near which the obstacle is the closest. At the top right corner of the image, the output of the code is shown. For each obstacle, firstly, the distance to obstacles is printed, and then a boolean value that responds to the question if this distance is smaller than the width of the rail.
 
-The estimation of the distance to the object is based on the fact that the track gauge in Romania is 1435mm according to OpenRailwayMap.\cite{openrailwaymap} Knowing this, we can calculate an estimation for the correspondence between 1 pixel of width on the image and its equivalent in the metric system. However, this information, because of the perspective, can provide information only about the pixels at the same y coordinate and says nothing about the distance from the camera. To solve this problem, a method similar to numerical integration was used. Firstly, it is necessary to obtain the coordinates of the upper and lower-most y coordinates. After which, this line will be divided into 10 parts. Now, for each part, it is estimated the width of it at a point of that specific interval. Meaning, the equivalent distances in pixels for the gauge and the distance from the camera are assumed to have the same proportion on height. After which, estimations for every section along the line are summed.
+The estimation of the distance to the object is based on the fact that the track gauge in Romania is 1435mm according to OpenRailwayMap. \cite{openrailwaymap} Knowing this, it is possible to calculate an estimation for the correspondence between 1 pixel of width on the image and its equivalent in the metric system. However, this information, because of the perspective, can provide information only about the pixels at the same y coordinate and says nothing about the distance from the camera. To solve this problem, a method similar to numerical integration was used. Firstly, it is necessary to obtain the coordinates of the upper and lower-most y coordinates. After which, this line will be divided into 10 parts. Now, for each part, it is estimated the width of it at a point of that specific interval. Meaning, the equivalent distances in pixels for the gauge and the distance from the camera are assumed to have the same proportion on height. After which, estimations for every section along the line are summed.
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=0.6\textwidth]{../assets/documentation/single_frame.png}
-  \caption{Example of processing single frame.\cite{wikiRailImage, womanImage}}
+  \caption{Example of processing a single frame. \cite{wikiRailImage, womanImage}}
   \label{fig:frame}
 \end{figure}
 
 \section{Experimental analysis}
 
-Two metrics were analyzed here. First is recall it represents the ability of the model to identify all instances of objects in the images. \cite{yolo}  Meaning it is proportion between true positives and number of all actual instances of the object. Second is precision that measures how many of of the detected objects were actually that type of object. \cite{yolo} In other words, proportion between true positives and all positives.
+Two metrics were analyzed here. The first is recall, which represents the ability of the model to identify all instances of objects in the images. \cite{yolo} Meaning, it is the proportion between true positives and the number of all actual instances of the object. The second is precision, which measures how many of the detected objects were actually that type of object. \cite{yolo} In other words, the proportion between true positives and all positives.
 
-Very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on single dataset, allowing more fair comparison between models. Main benefit is that test split in custom segmentation dataset does not share images with other splits, while external segmentation dataset did. Model trained on external dataset had far better performance when tested on it. But when tested on another dataset it shows poorer performance. This is being reflected in  confusion matrices (Fig. \ref{fig:matrices-test}). Those have been calculated with confidence of 0.05. 
+A very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on a single dataset, allowing a more fair comparison between models. The main benefit is that the test split in the custom segmentation dataset does not share images with other splits, while the external segmentation dataset did. The model trained on the external dataset had far better performance when tested on it. But when tested on another dataset, it shows poorer performance. This is reflected in the confusion matrices (Figure \ref{fig:matrices-test}). Those have been calculated with a confidence of 0.05.
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=0.4\textwidth]{../assets/documentation/segmentation/matrices-test.png}
-  \caption{Confusion matrices for model based on custom and external datasets: left and right respectively.}
+  \caption{Confusion matrices for a model based on custom and external datasets: left and right respectively.}
   \label{fig:matrices-test}
 \end{figure}
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=0.25\textwidth]{../assets/documentation/obstacle_detection/matrix-obstacle-custom.png}
-  \caption{Confusion matrix for object detection model trained on custom dataset.}
+  \caption{Confusion matrix for an object detection model trained on a custom dataset.}
   \label{fig:matrix-od}
 \end{figure}
-
 
 \begin{figure}[h]
   \centering
@@ -147,34 +111,17 @@ Very useful feature of railway segmentation datasets is that they have a common 
   \label{fig:seg-metrics}
 \end{figure}
 
-Only after training the models I found out that by default YOLO applies own augmentation to the dataset, 
-so models for segmentation were trained with aditional augmentation which was not intended.
-Model based on external segmentation dataset was trained for 10 hours. Because of amount input samples this resulted in only 31 epochs.
+Only after training the models did I find out that by default YOLO applies its own augmentation to the dataset, so models for segmentation were trained with additional augmentation, which was not intended.
 
-Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours), 
-I tried continuing from the finished model checkpoint. 
-However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart. 
-This effectively resets training progress every time.
-So there is no built in way to continue finished training.
-But continuing training that was stopped before finishing, for example because of hardware malfunction, is possible by setting value True for resume parameter.
+The model based on the external segmentation dataset was trained for 10 hours. Because of the number of input samples, this resulted in only 31 epochs. Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours), I tried continuing from the finished model checkpoint. However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart. This effectively resets training progress every time. So there is no built-in way to continue finished training. But continuing training that was stopped before finishing, for example, because of hardware malfunction, is possible by setting the value True for the resume parameter.
 
-When it came to obstacle detection, at the start I tried to train a model using existing dataset \cite{externalObstacle}.
-But because of the problems listed in previous section I decided to annotate own dataset (based on previously mentioned one).
-Both models were compared on test sample from custom dataset. 
-While no identical image was used in train, validation and test samples; some of
-locations were very similar which might have given unfair advantage to
-model trained on custom dataset.
-To address this, we could collect test images from entirely different locations to better evaluate the model's 
-  performance.
-Another problem is small number of images available in test sample.
-Collecting and annotating more images containing rails will help create more realistic confusion matrices.
-Based on this confusion matrices model trained on custom dataset generates more accurate railway masks. 
-The model trained on custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}). 
+When it came to obstacle detection, at the start, I tried to train a model using an existing dataset \cite{externalObstacle}. But because of the problems listed in the previous section, I decided to annotate my own dataset (based on the previously mentioned one). Both models were compared on a test sample from the custom dataset. While no identical image was used in the train, validation, and test samples; some of the locations were very similar, which might have given an unfair advantage to the model trained on the custom dataset.
 
-While it seems that model for detecting obstacles based on custom dataset seems to have much poorer performance, it's not so obvious.
-Trained model has a problem with detecting obstacles (Fig. \ref{fig:matrix-od}) and specifically humans which is also reflected in recall (Fig. \ref{fig:od-metrics}).
-If we look at batches (Fig. \ref{fig:batch}) it is clearly seen that model struggles the most with partially visible humans, especially at long distances.
-This means when humans are detected the probability that there is really a humans is high, but not every humans is detected which is reflected by precision (Fig. \ref{fig:od-metrics}).
+To address this, we could collect test images from entirely different locations to better evaluate the model's performance. Another problem is the small number of images available in the test sample. Collecting and annotating more images containing rails will help create more realistic confusion matrices. Based on these confusion matrices, the model trained on the custom dataset generates more accurate railway masks, with higher precision and recall (Figure \ref{fig:seg-metrics}). While it seems that the model for detecting obstacles based on the custom dataset seems to have much poorer performance, it's not so obvious.
+
+The trained model has a problem with detecting obstacles (Figure \ref{fig:matrix-od}) and specifically humans, which is also reflected in recall (Figure \ref{fig:od-metrics}). If we look at batches (Figure \ref{fig:batch}), it is clearly seen that the model struggles the most with partially visible humans, especially at long distances. This means when humans are detected, the probability that there is really a human is high, but not every human is detected, which is reflected by precision (Figure \ref{fig:od-metrics}). 
+
+The majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all. This reflects positively on the precision and recall of the model (Figure \ref{fig:od-metrics}). So, the model based on the external dataset is not even capable of detecting such distant obstacles. Because both datasets contain a different number of different classes of obstacles, it's not that easy to do validation only on the custom dataset. Writing a custom validator that would support this feature would be really useful for such a case. This may be one of the tasks for future research.
 
 \begin{figure}[h]
   \centering
@@ -183,162 +130,34 @@ This means when humans are detected the probability that there is really a human
   \label{fig:od-metrics}
 \end{figure}
 
-Majority of images in this batch are present in both datasets, with the difference that those distant humans were not annotated at all.
-Which reflects positively on precision and recall of the model (Fig. \ref{fig:od-metrics}).
-So model based on external dataset is not even capable at detecting such distant obstacles.
-Because both datasets contain different number of different classes obstacles it's not that easy to do validation only custom dataset.
-Writing custom validator that would support this feature would be really useful for such case.
-This may be one of tasks for future research.
+Hyperparameter tuning was applied to find hyperparameters that improve metrics of the obstacle detection model. For tuning, the following parameters were chosen: lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum; with 150 iterations, 50 epochs per iteration (but tuning stopped at the 128th iteration because of problems with hardware). All of this required 5 days to execute. The selection of the best hyperparameter is done based on the fitness score of the evolutionary algorithm, which does the optimal parameter selection. \cite{yolo} Results of tuning are shown in the next plot (Figure \ref{fig:tune}). The best results are obtained at iteration 97 with fitness=0.3774.
 
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/obstacle_detection/batch.png}
-  \caption{Example of a testing batch: left - annotations, right - predictions.}
-  \label{fig:batch}
-\end{figure}
-
-Hyper parameter tuning was applied to find hyperparameters that improve metrics of obstacle detection model.
-For tuning next parameters were chosen lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum; 
-with 150 iterations, 50 epochs per iteration (but tuning stopped at 128th iteration because of problems with hardware).
-All of this required time of 5 days to be executed.
-Selection of best hyperparameter is done based on fitness score of evolutionary algorithm, which does the optimal parameter selection.\cite{yolo}
-Results of tuning are shown in next plot (Fig. \ref{fig:tune}).
-The best results are obtained at iteration 97 with fitness=0.3774.
-
-\noindent And the best values for hyperparameters are next:
+And the best values for hyperparameters are next:
 \begin{itemize}
-\item
-lr0: 0.00866
-\item
-lrf: 0.01043
-\item
-momentum: 0.83196
-\item
-weight\_decay: 0.0006
-\item
-warmup\_epochs: 3.71027
-\item
-warmup\_momentum: 0.63409
-\item
-box: 0.2
-\item
-cls: 0.50755
-\item
-dfl: 1.60365
+\item lr0: 0.00866
+\item lrf: 0.01043
+\item momentum: 0.83196
+\item weight\_decay: 0.0006
+\item warmup\_epochs: 3.71027
+\item warmup\_momentum: 0.63409
+\item box: 0.2
+\item cls: 0.50755
+\item dfl: 1.60365
 \end{itemize}
 
 This data may be later used to train a more robust obstacle detection model.
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.6\textwidth]{../assets/documentation/tune_fitness.png}
-  \caption{Hyper parameter tuning fitness.}
+  \includegraphics[width=0.6\textwidth]{../assets/documentation/tune\_fitness.png}
+  \caption{Hyperparameter tuning fitness.}
   \label{fig:tune}
 \end{figure}
 
-The library was tested on real life footage of a person passing a railway. For smaller size footage the biggest problem is that if object is close to the rail, railway segmentation model has problem with detecting the rail tracks and a number of faulty detections appear for the rail tracks. The main problem is that model returns a list of points with intersections. And while those are possible to fix the resulting detection is of very low quality, with only a half of the rail being detected. One potential reason for such situation could be that training data is of small images.
-And automatic resizing that YOLO does can lead to unexpected artifacts.
-
-% \begin{lstlisting}[basicstyle=\scriptsize]
-% image = cv2.imread(str(image_path), flags=cv2.IMREAD_COLOR_RGB)
-% segmentation_model = YOLO(seg_path.resolve())
-% obstacle_model = YOLO(obstacle_path.resolve())
-
-% boxes = detect_obstacles(obstacle_model, image)
-% masks = detect_railway(segmentation_model, image)
-
-% distances: list[Distance] = []
-% for box in boxes:
-%     for mask in masks:
-%         distances.append(calculate_distance(mask, box, image.shape[1]))
-
-% img = draw_masks_and_boxes(masks, np.array(boxes), image)
-% for distance in distances:
-%     img = distance.draw_distance(img)
-% if any(distances):
-%     print("Danger!")
-%     img = draw_safety(img)
-% plt.imshow(img)
-% plt.show()
-% \end{lstlisting}
-
-% Method \_\_bool\_\_ is reloaded for Distance class, so it will return True if fraction representing the proportion between distance to rail and width of rail.
-% If this value is less than 1 then the "Danger!" message is shown. 
-
-% To train models ultralytics provides class YOLO that allows easy way of training using .train() method. 
-% Data is path do dataset.
-% Name is the name of folder where training session information will be saved.
-% Batch accepts different values, if it's a float then number of images in a batch will be calculated based on percentage of memory those images will take.
-% Epoch set for how many epochs the training will be executing.
-% Freeze allows to store part of parameters of pretrained model when fine-tuning it for different task, which allows to have better speed of training and higher generalizability.
-% Save period allows to set how often plots are saved, for example in next code it is set to save plots after each 10 epochs.
-% Hyperparameter tuning is done with very similarly but with aditional iterations parameter for number of iterations and space parameter for defining searching space (which hyper parameters to tune).
-
-% \begin{lstlisting}[basicstyle=\scriptsize]
-% model = YOLO(f"yolo11n.pt")
-% results = model.train(    
-%     data=DATA_PATH.resolve(),
-%     name=TRAIN_NAME,
-%     batch=0.9,
-%     epochs=300,
-%     freeze=15,
-%     save_period=10,
-% )
-% \end{lstlisting}
-
-% To have constant access to information about training progress a library named ClearML was used. 
-% Yolo has native support of it.
-% Each epoch's relevant information is saved in online platform for project with specified name in separate task entry which is also specified in .init method.
-
-% \begin{lstlisting}[basicstyle=\scriptsize]
-% task = Task.init(project_name="Object Detection", task_name=t.strftime("%H/%m/%d/%Y"))
-% model = YOLO(f"yolo11s.pt")
-% args = dict(
-%     data=DATA_PATH.resolve(),
-%     name=TRAIN_NAME,
-%     batch=0.9,
-%     epochs=300,
-%     freeze=15,
-%     save_period=10,
-% )
-% task.connect(args)
-% results = model.train(**args)
-% \end{lstlisting}
-
-% For convenience of comparing different models a script was added that executes validation. 
-% It takes as comand line input, the path to trained model, path to dataset and output folder.
-% All those are being sent as parameters to .val method.
-% The default confusion matrix plot has poor readability so custom one is shown using seaborn and matplotlib library.
-% Parameters are similar to previously mentioned ones.
-% Aditional parameters were used such as project which specifies folder where all diff validation runs are saved and conf that specifies confidence.
-% It's redundant because default confidence value, how was mentioned before, is 0.25.
-
-% \begin{lstlisting}[basicstyle=\scriptsize]
-% result = model.val(
-%     data=args.data,
-%     name=name,
-%     project=project_path.resolve(),
-%     split=args.split,
-%     conf=0.25
-% )
-% labels: list[str] = list(result.names.values())
-% labels.append("background")
-% heatmap = sn.heatmap(
-%     result.confusion_matrix.matrix, 
-%     annot=True, 
-%     annot_kws={"size": 20}, 
-%     xticklabels=labels, 
-%     yticklabels=labels, 
-%     cmap="crest", 
-%     fmt=".2f", 
-% )
-% heatmap.set(xlabel="True", ylabel="Predicted")
-% plt.show()
-% \end{lstlisting}
+The library was tested on real-life footage of a person passing a railway. For a smaller size footage, the biggest problem is that if an object is close to the rail, the railway segmentation model has a problem with detecting the rail tracks and a number of faulty detections appear for the rail tracks. The main problem is that the model returns a list of points that is supposed to represent a convex polygon but contain intersections. And while those are possible to fix, the resulting detection is of very low quality, with only half of the rail being detected. One potential reason for such a situation could be that the training data is of small images. And automatic resizing that YOLO does can lead to unexpected artifacts.
 
 \section{Discussion}
-
-A literature analysis on the current state of research on the topic was conducted. One problem that all current systems have is dealing with bad weather; another is detecting distant objects. Almost all of the analyzed articles do not have the possibility of estimating the distance to the obstacle. A notable exception is DisNet, a neural network that is trained specifically for this task. A library for detecting obstacles on railways was implemented. A video demonstration of the capabilities of this library using video processing capabilities of OpenCV was also implemented.
+A literature analysis on the current state of research on the topic was conducted. One problem that all current systems have is dealing with bad weather; another is detecting distant objects. Almost all of the analyzed articles do not have the possibility of estimating the distance to the obstacle. A notable exception is DisNet, a neural network that is trained specifically for this task. A library for detecting obstacles on railways was implemented. A video demonstration of the capabilities of this library using video processing capabilities of OpenCV was also implemented. The problem of poor weather conditions is still not solved, but augmenting the dataset with more noise can mitigate this problem to certain extent.
 
 For training the models, it was necessary to create datasets for detecting obstacles and segmenting railways. After training the model for railway segmentation, the model based on the custom dataset was significantly more effective at segmenting railways, showing no false positives and a two-point smaller number of false negatives. While at a higher level of confidence, both maintain approximately the same metrics.
 
@@ -346,32 +165,26 @@ The model for detecting obstacles trained on the custom dataset seems to be less
 
 The external obstacle detection dataset had fewer distant and partially visible obstacles annotated. This could have given an advantage to the model based on the external dataset because it was working with objects that were far easier to detect.
 
-In the future, the types of detected obstacles can be extended by utilizing methods defined in an article by Brucker et al. (2023), where the authors used a generative neural network to hallucinate an image of rails without obstacles and calculated the semantic difference to determine if the rail contains any obstacles.
-
-Such a model can be accompanied by an algorithm to estimate the size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. Therefore, collecting a more relevant dataset for railway segmentation could yield really positive results.
+In the future, the types of detected obstacles can be extended by utilizing methods defined in an article by Brucker et al. (2023), where the authors used a generative neural network to hallucinate an image of rails without obstacles and calculated the semantic difference to determine if the rail contains any obstacles. Such a model can be accompanied by an algorithm to estimate the size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. Therefore, collecting a more relevant dataset for railway segmentation could yield really positive results.
 
 \section{Conclusions}
 
-A literature analysis on the current state of research on the topic was conducted. One problem that all current systems have is dealing with bad weather; another is detecting distant objects. Almost all of the analyzed articles do not have the possibility of estimating the distance to the obstacle. A notable exception is DisNet, a neural network that is trained specifically for this task. A library for detecting obstacles on railways was implemented. A video demonstration of the capabilities of this library using video processing capabilities of OpenCV was also implemented.
+A library for detecting obstacles on railways was implemented. This required collecting two datasets. The first dataset consists of objects situated in the context of a railway. The second dataset contains railways. Based on these two datasets, a custom model was trained. The detections by these models are used to estimate the presence of an obstacle based on the ratio of the distance to the rail and the rail width. Rail width was also used to estimate the distance, although the algorithm still has some issues.
 
-For training the models, it was necessary to create datasets for detecting obstacles and segmenting railways. After training the model for railway segmentation, the model based on the custom dataset was significantly more effective at segmenting railways, showing no false positives and a two-point smaller number of false negatives. While at a higher level of confidence, both maintain approximately the same metrics.
+Three main types of obstacles are detected: persons, animals, and rocks. Future research can benefit from extending the number of detectable obstacles, allowing the detection of any type of obstacle. Another positive development would be to allow estimation of the size of the object. For example, this can allow a conductor to decide if a small rock is worth stopping for.
 
-The model for detecting obstacles trained on the custom dataset seems to be less successful than the model based on the external dataset. However, it is important to take into account that the models were tested on different datasets. The results presented in articles are more oriented towards detecting if the presence of an obstacle was detected correctly, rather than if the detected object was of the right class. In real-life applications, it would be preferable to have the class of the detected object.
-
-The external obstacle detection dataset had fewer distant and partially visible obstacles annotated. This could have given an advantage to the model based on the external dataset because it was working with objects that were far easier to detect.
-
-In the future, the types of detected obstacles can be extended by utilizing methods defined in an article by Brucker et al. (2023), where the authors used a generative neural network to hallucinate an image of rails without obstacles and calculated the semantic difference to determine if the rail contains any obstacles.
-
-Such a model can be accompanied by an algorithm to estimate the size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. Therefore, collecting a more relevant dataset for railway segmentation could yield really positive results.
-
-As a result, this library could be tested in real-life settings on a test ride on a train. Also better algorithms for estimating distance  can be better tested and potentially improved.
+The algorithm for estimating the distance between the camera and the obstacle also requires improvements. One potential improvement in terms of accuracy could be training a neural network model for estimating distance. Collecting a dataset with objects at different distances would be useful in any case, as it could be used for training input and/or testing the performance of the algorithm.
 
 \section*{Acknowledgements}
 
+I want to express my thanks to my advisor, for providing recommendations on how to improve the project and documentation, and for providing the idea of how to estimate the distance to the obstacle.
+
+I would also like to thank local company for providing the idea for the project and a detailed explanation of the benefits and commercial necessity of the project, and for giving access to the Jetson Kit and all necessary hardware in order to train and test the models.
+
+I also want to thanks for the my sister for her contribution in annotating most of the images from the custom datasets.
+
 Mistral AI's LLM was used to fix grammar, spelling, and style-related issues in the thesis.
-
 % \printbibliography
-
 %--/Paper--
 \bibliographystyle{unsrt}
 \bibliography{bib}
