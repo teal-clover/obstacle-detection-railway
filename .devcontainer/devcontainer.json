@@ -1,0 +1,17 @@
+{
+	"name": "Detection",
+	"image": "docker.io/library/ubuntu:latest",
+
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-python.python", "ms-toolsai.jupyter", 
+				"james-yu.latex-workshop", "gitlab.gitlab-workflow"
+			]
+		}
+	},
+
+	"remoteUser": "root",
+	"postCreateCommand": "./.devcontainer/post_create.sh"
+}

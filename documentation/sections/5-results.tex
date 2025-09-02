@@ -1,0 +1,88 @@
+\section{Results}
+
+A very useful feature of railway segmentation datasets is that they have a common class, albeit both have only one class each. This allowed for both models to be compared on a single dataset, allowing a more fair comparison between models. The main benefit is that the test split in the custom segmentation dataset does not share images with other splits, while the external segmentation dataset did. The model trained on the external dataset had far better performance when tested on it. However, when tested on another dataset, it shows poorer performance. This is reflected in the confusion matrices (Fig. \ref{fig:matrices-test}). Those have been calculated with a confidence of 0.05. For higher confidences, even like 0.25, the difference does not look that drastic. Both were calculated on the test split of the custom dataset.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../assets/documentation/segmentation/matrices-test.png}
+\caption{Confusion matrices for models based on custom and external datasets: left and right respectively.}
+\label{fig:matrices-test}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../assets/documentation/metrics-seg.png}
+\caption{Metrics for segmentation: left - model based on custom dataset, right - model based on external dataset.}
+\label{fig:seg-metrics}
+\end{figure}
+
+Only after training the models did I find out that, by default, YOLO applies its own augmentation to the dataset, so models for segmentation were trained with additional augmentation, which was not intended. The model based on the external segmentation dataset was trained for 10 hours. Because of the amount of input samples, this resulted in only 31 epochs.
+
+Since training on the external railway segmentation dataset takes a long time (31 epochs in 10 hours), I tried continuing from the finished model checkpoint. However, I overlooked that restarting resets the learning rate to its initial value, causing unstable, "ragged" segmentation loss at the start of each restart. This effectively resets training progress every time. So, there is no built-in way to continue finished training. However, continuing training that was stopped before finishing, for example, because of hardware malfunction, is possible by setting the value True for the resume parameter.
+
+When it came to obstacle detection, at the start, I tried to train a model using an existing dataset\cite{externalObstacle}. But because of the problems listed in the previous section, I decided to annotate my own dataset (based on the previously mentioned one). Both models were compared on the test sample from the custom dataset. While no identical image was used in the train, validation, and test samples, some of the locations were very similar, which might have given an unfair advantage to the model trained on the custom dataset. To address this, we could collect test images from entirely different locations to better evaluate the model's performance. Another problem is the small number of images available in the test sample. Collecting and annotating more images containing rails will help create more realistic confusion matrices. Based on these confusion matrices, the model trained on the custom dataset generates more accurate railway masks. The model trained on the custom dataset generates more accurate railway masks with higher precision and recall (Fig. \ref{fig:seg-metrics}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\textwidth]{../assets/documentation/obstacle_detection/matrix-obstacle-custom.png}
+\caption{Confusion matrix for the model trained on the custom dataset.}
+\label{fig:matrix-od}
+\end{figure}
+
+While it seems that the model for detecting obstacles based on the custom dataset seems to have much poorer performance, it is not so obvious. The model trained on the custom dataset has a problem specifically with humans, which is also reflected in recall (Fig. \ref{fig:od-metrics}). While it might seem like a clear advantage of the original dataset, it is not so clear. If we look at batches (Fig. \ref{fig:batch}), it is obvious that the model struggles the most with partially visible humans, especially at long distances. This problem appeared mainly because the custom dataset is much stricter with detecting humans. The original one bothered only with annotated humans in clear sight, often when visible completely.
+
+These results of recall and precision curves mean that when humans are detected, the probability that there is really a human is high, but not every human is detected, which is reflected by recall (Fig. \ref{fig:od-metrics}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../assets/documentation/metrics-od.png}
+\caption{Metrics for obstacle detection: left - model based on custom dataset, right - model based on external dataset.}
+\label{fig:od-metrics}
+\end{figure}
+
+While it might look like this problem would only affect the recall, the way object detection works is that everything that is not classified as any of the existing classes is considered to be background. This would significantly decrease the precision because humans were classified as background. A similar problem happens with other classes too, but because the dataset does not contain such tricky situations, it happens much less frequently.
+
+Comparing with papers and with their metrics, it might look like the results are not that significant. But in the majority of analyzed papers, metrics were obtained not by checking the accuracy of detecting each object and calculating the confusion matrix by verifying if each object was selected in the correct class. In the part of them where it was mentioned, those metrics were calculated using prediction as danger or as safe pass. This would significantly inflate the result of confusion matrices and therefore other metrics.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../assets/documentation/obstacle_detection/batch.png}
+\caption{Example of a testing batch: left - annotations, right - predictions.}
+\label{fig:batch}
+\end{figure}
+
+Hyperparameter tuning was applied to find hyperparameters that improve the metrics of the obstacle detection model. For tuning, the next parameters were chosen: lr0, lrf, momentum, weight\_decay, warmup\_epochs, warmup\_momentum, with 150 iterations, 50 epochs per iteration (but tuning stopped at the 128th iteration because of problems with hardware). All of this required 5 days to be executed. The selection of the best hyperparameter is done based on the fitness score of the evolutionary algorithm, which does the optimal parameter selection.\cite{yolo} The results of tuning are shown in the next plot (Fig. \ref{fig:tune}). The best results are obtained at iteration 97 with fitness=0.3774.
+
+\noindent And the best values for hyperparameters are as follows:
+\begin{itemize}
+\item lr0: 0.00866
+\item lrf: 0.01043
+\item momentum: 0.83196
+\item weight\_decay: 0.0006
+\item warmup\_epochs: 3.71027
+\item warmup\_momentum: 0.63409
+\item box: 0.2
+\item cls: 0.50755
+\item dfl: 1.60365
+\end{itemize}
+
+This data may be later used to train a more robust obstacle detection model.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\textwidth]{../assets/documentation/tune_fitness.png}
+\caption{Hyperparameter tuning fitness.}
+\label{fig:tune}
+\end{figure}
+
+As a method of detecting if an object is in a danger zone, a simple algorithm was written. Firstly, two models are applied to the image. As a result, bounding boxes and segmentation masks are obtained. These are later drawn using OpenCV. Then, the intersection between the line that goes from the left to the right side of the image, on which the bottom line of the box lies, is used to find the intersection between the polygon mask. As a result, two points are expected to be obtained. The segment that is represented by those two points will be used as a reference for calculating the danger. If the line is at a distance that is smaller than the width of the rail, then it is presumed to be dangerous; otherwise, it is safe. An example of this in work can be seen in the next photo (Fig. \ref{fig:frame}), where green represents the distance from the rails to the obstacle and the red line represents the width of the rail at the point near which the obstacle is the closest. At the top right corner of the image, the output of the code is shown. For each obstacle, firstly, the distance to the obstacles is printed, and then the boolean value that responds to the question of whether this distance is smaller than the width of the rail.
+
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{../assets/documentation/single_frame.png}
+  \caption{Example of processing a single frame.\cite{wikiRailImage, womanImage}}
+  \label{fig:frame}
+\end{figure}
+
+Also worth mentioning that within the scope of the project was implemented a script for automatic conversion from the format of RawPed dataset to YOLO format. But because of the licensing, it was decided not to use this dataset for training.

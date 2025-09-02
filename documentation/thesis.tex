@@ -1,0 +1,98 @@
+\documentclass{article}
+
+% Packages
+\usepackage{graphicx}
+% \usepackage[figuresonly,nolists,nomarkers]{endfloat}
+\usepackage{setspace}
+\usepackage{algorithm,algpseudocode}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage[english]{babel}
+\usepackage{subfiles} % Best loaded last in the preamble
+
+\lstdefinestyle{myCustomMatlabStyle}{
+  % language=Matlab,
+  numbers=left,
+  stepnumber=1,
+  numbersep=10pt,
+  tabsize=4,
+  showspaces=false,
+  showstringspaces=true
+  }
+\lstset{basicstyle=\small,style=myCustomMatlabStyle}
+% Margins
+\topmargin=-0.45in
+\evensidemargin=0in
+\oddsidemargin=0in
+\textwidth=6.5in
+\textheight=9.0in
+\headsep=0.25in
+
+\title{ Railway Obstacle Detection Using Computer Vision (Detectarea obstacolelor pe calea ferată prin procesarea imaginilor)}
+% \title{}
+% \author{}
+\date{Suceava - 2025}
+
+% Keywords command
+\providecommand{\keywords}[1]
+{
+  \small	
+  \textbf{\textit{Keywords---}} #1
+  }
+
+
+% \DeclareCaptionFormat{empty}{}
+\begin{document}
+\maketitle
+\section{Abstract}
+
+The current state of obstacle detection for railways was analyzed. The most popular datasets for this task were described, along with the issues related to the most commonly used devices for recording the environment for obstacle detection (which, by far, has been the regular camera due to its price compared to other options). Other options, such as Lidar and lasers, were also mentioned. Custom datasets were created from different datasets with Creative Commons licenses.
+
+The platform Roboflow was explored for creating, editing, and sharing datasets. It represents the equivalent of GitHub but for datasets, with a web application tailored for dataset annotation. The datasets were cleaned and reorganized to improve bounding boxes and segmentation masks, which were often drawn inconsistently. The ability of hyperparameter tuning by the YOLO11 detection model was explored.
+
+The available model types by task and size for YOLO11 were described in detail. The speed and quality differences for detections using different versions of YOLO were presented. The analyzed articles were either based on YOLO4 and YOLO5 or directly used them for detection or comparison with other models. Up to the current date, newer versions of YOLO have been released, with YOLO12 being released during the development of the project, so it was omitted.
+
+For danger estimation, a library that uses prediction boxes obtained from fine-tuned YOLO11 models was implemented. The presence of danger is detected based on the proportion between rail width and distance to the rail. If that distance is shorter than the width of the rail, it is considered a dangerous distance.
+
+The analyzed papers primarily explored either the sensor capabilities of estimating the distance between the camera and the object or, in the case of one paper, a deep learning model for this goal. Therefore, a numerical algorithm for estimating that distance was proposed. It divides the line that goes from the farthest point to the closest point into a specified number of sections. Assuming that the ratio of the height of one pixel to the real-life height will be equal to the width of one pixel to the real-life width multiplied by a constant.
+
+Additionally, a tool for converting the RawPed dataset to YOLO format was implemented, although, in the end, the dataset was not used for training.
+
+\subfile{sections/1-introduction.tex}
+\subfile{sections/2-objectives_and_topics.tex}
+\subfile{sections/3-current_state_lit_review.tex}
+\subfile{sections/4-methodology.tex}
+\subfile{sections/5-results.tex}
+
+\section{Conclusions}
+
+A literature analysis on the current state of research on the topic was conducted. One problem that all current systems have is dealing with bad weather; another is detecting distant objects. Almost all of the analyzed articles do not have the possibility of estimating the distance to the obstacle. A notable exception is DisNet, a neural network that is trained specifically for this task. A library for detecting obstacles on railways was implemented. A video demonstration of the capabilities of this library using video processing capabilities of OpenCV was also implemented.
+
+For training the models, it was necessary to create datasets for detecting obstacles and segmenting railways. After training the model for railway segmentation, the model based on the custom dataset was significantly more effective at segmenting railways, showing no false positives and a two-point smaller number of false negatives. While at a higher level of confidence, both maintain approximately the same metrics.
+
+The model for detecting obstacles trained on the custom dataset seems to be less successful than the model based on the external dataset. However, it is important to take into account that the models were tested on different datasets. The results presented in articles are more oriented towards detecting if the presence of an obstacle was detected correctly, rather than if the detected object was of the right class. In real-life applications, it would be preferable to have the class of the detected object.
+
+The external obstacle detection dataset had fewer distant and partially visible obstacles annotated. This could have given an advantage to the model based on the external dataset because it was working with objects that were far easier to detect.
+
+In the future, the types of detected obstacles can be extended by utilizing methods defined in an article by Brucker et al. (2023), where the authors used a generative neural network to hallucinate an image of rails without obstacles and calculated the semantic difference to determine if the rail contains any obstacles.
+
+Such a model can be accompanied by an algorithm to estimate the size of an obstacle. One source of information about the size could be the constant gauge between the rails. All of this relies on correct instance segmentation of the railway. Therefore, collecting a more relevant dataset for railway segmentation could yield really positive results.
+
+As a result, this library could be tested in real-life settings on a test ride on a train.
+
+\subsection{Acknowledgements}
+
+I want to express my thanks to my advisor, for providing recommendations on how to improve the project and documentation, and for providing the idea of how to estimate the distance to the obstacle.
+
+I would also like to thank local company for providing the idea for the project and a detailed explanation of the benefits and commercial necessity of the project, and for giving access to the Jetson Kit and all necessary hardware in order to train and test the models.
+
+I also want to thank my sister for her contribution in annotating most of the images from the custom datasets.
+
+Mistral AI's LLM was used to fix grammar, spelling, and style-related issues in the thesis. It was also used for translation into Romanian.
+
+\bibliographystyle{unsrt}
+\bibliography{bib}
+\end{document}

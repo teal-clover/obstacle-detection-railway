@@ -3,12 +3,13 @@ Note: This only links audio pad of demuxer.
 A bit annoying to close.
 """
 
-import gi
 from dataclasses import dataclass
+
+import gi
 
 gi.require_version("Gst", "1.0")
 
-from gi.repository import Gst
+from gi.repository import Gst  # noqa
 
 # Initialize GStreamer
 Gst.init(None)
